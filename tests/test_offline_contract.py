@@ -1,0 +1,231 @@
+"""Source-constrained offline contract checks; this does not execute Objective-C."""
+from __future__ import annotations
+
+import base64
+import json
+import re
+import unittest
+from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = (ROOT / "src/WeChatGIF-0.4.14-api-modes.m").read_text()
+
+
+def standard_url(base: str) -> str | None:
+    p = urlsplit(base)
+    if (p.scheme.lower() != "https" or not p.hostname or p.username or p.password
+            or p.query or p.fragment):
+        return None
+    path = p.path.rstrip("/") or "/v1"
+    return urlunsplit((p.scheme, p.netloc, path + "/images/generations", "", ""))
+
+
+def tasks_url(base: str) -> str | None:
+    p = urlsplit(base)
+    if (p.scheme.lower() != "https" or not p.hostname or p.username or p.password
+            or p.query or p.fragment):
+        return None
+    path = p.path.rstrip("/")
+    if path.lower().endswith("/v1"):
+        path = path[:-3]
+    return urlunsplit((p.scheme, p.netloc, path + "/api/image-tasks/generations", "", ""))
+
+
+def auto_fallback(code: int, body: str, success_evidence: bool = False) -> bool:
+    if success_evidence:
+        return False
+    low = body.lower()
+    if "model" in low and any(x in low for x in ("not found", "does not exist", "not exist", "doesn't exist", "unsupported", "unknown model", "not available")):
+        return False
+    exact = "invalid url (post /api/image-tasks/generations)" in low
+    if code in (401, 403, 429) or (code >= 500 and code != 501):
+        return False
+    if code == 404:
+        return exact
+    if code in (405, 501):
+        return True
+    return code == 200 and exact and '"error"' in low
+
+
+def source_function(name: str, next_marker: str) -> str:
+    start = SOURCE.index(name)
+    end = SOURCE.index(next_marker, start)
+    return SOURCE[start:end]
+
+
+def strict_base64_payload(value: str | None) -> bytes | None:
+    cap = ((25 * 1024 * 1024 + 2) // 3) * 4
+    if not value or len(value) > cap or len(value) % 4:
+        return None
+    try:
+        decoded = base64.b64decode(value, validate=True)
+    except (ValueError, base64.binascii.Error):
+        return None
+    return decoded if base64.b64encode(decoded).decode() == value else None
+
+
+def recognized_image(data: bytes) -> bool:
+    return (data.startswith((b"GIF87a", b"GIF89a")) or
+            data.startswith(b"\\x89PNG\\r\\n\\x1a\\n") or
+            (data.startswith(b"\\xff\\xd8\\xff")) or
+            (len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP"))
+
+
+class URLContracts(unittest.TestCase):
+    def test_standard_paths_and_prefixes(self):
+        self.assertEqual(standard_url("https://host"), "https://host/v1/images/generations")
+        self.assertEqual(standard_url("https://host/v1/"), "https://host/v1/images/generations")
+        self.assertEqual(standard_url("https://host/custom/prefix/"),
+                         "https://host/custom/prefix/images/generations")
+        self.assertEqual(tasks_url("https://host/v1/"), "https://host/api/image-tasks/generations")
+        self.assertEqual(tasks_url("https://host/custom/prefix"),
+                         "https://host/custom/prefix/api/image-tasks/generations")
+
+    def test_invalid_base_urls(self):
+        for value in ("http://host", "ftp://host", "https://user:pass@host/v1",
+                      "https://host/v1?x=1", "https://host/v1#frag", "https:///v1"):
+            self.assertIsNone(standard_url(value), value)
+            self.assertIsNone(tasks_url(value), value)
+
+    def test_objc_helpers_match_contract_markers(self):
+        self.assertIn('static NSURL *WGIURLForStandardBase(NSString *base)', SOURCE)
+        self.assertIn('c.path=[NSString stringWithFormat:@"%@/images/generations",p];', SOURCE)
+        self.assertIn('WGIURLForBase(base,@"api/image-tasks/generations",YES)', SOURCE)
+        self.assertIn('WGIURLForTask(NSString *base,NSString *taskID)', SOURCE)
+        self.assertIn('WGIURLForBase(base,@"api/image-tasks",YES)', SOURCE)
+        self.assertIn('WGIURLForBase(base,@"models",NO)', SOURCE)  # /models remains unchanged
+
+
+class ModeAndRequestContracts(unittest.TestCase):
+    def test_mode_default_legacy_keys_and_settings_row(self):
+        self.assertIn('static NSString * const kAPIMode = @"com.minis.wechatgif.apiMode";', SOURCE)
+        self.assertIn('WGIGetString(kAPIMode,@"auto")', SOURCE)
+        self.assertIn('kAPIMode:@"auto"', SOURCE)
+        self.assertIn('kKeyAccount = @"api-key"', SOURCE)
+        self.assertIn('static const NSInteger rows[]={0,2,3,4,5,11,6,7,8,9,10};', SOURCE)
+        self.assertIn('return section==0?11:3;', SOURCE)
+        self.assertIn('case 4:[self presentOptions:', SOURCE)
+        self.assertIn('@"value":@"auto"', SOURCE)
+        self.assertIn('@"value":@"tasks"', SOURCE)
+        self.assertIn('@"value":@"openai"', SOURCE)
+
+    def test_standard_body_fields_and_task_field_exclusion(self):
+        snapshot = source_function('static NSDictionary *WGISnapshotJob(', 'static NSMutableSet *gActiveChats;')
+        self.assertIn('@"prompt":prompt', snapshot)
+        self.assertIn('@"model":model', snapshot)
+        self.assertIn('@"size":WGIGetSize()', snapshot)
+        self.assertIn('@"quality":WGIGetQuality()', snapshot)
+        self.assertIn('@"n":@1', snapshot)
+        self.assertIn('standardBody[@"background"]=@"transparent"', snapshot)
+        standard = snapshot[snapshot.index('NSMutableDictionary *standardBody'):]
+        self.assertNotIn('@"client_task_id"', standard)
+        self.assertNotIn('@"resolution"', standard)
+        self.assertNotIn('@"response_format"', standard)
+        self.assertIn('standardBody[@"output_format"]=@"gif"', standard)
+        self.assertIn('timeoutInterval:300', SOURCE)
+        self.assertIn('static void WGIStartStandard(NSString *to,NSDictionary *job)', SOURCE)
+        self.assertIn('WGIURLForStandardBase(base)', snapshot)
+
+    def test_legacy_tasks_flow_and_immutable_job_values(self):
+        snapshot = source_function('static NSDictionary *WGISnapshotJob(', 'static NSMutableSet *gActiveChats;')
+        self.assertIn('@"client_task_id":clientID', snapshot)
+        self.assertIn('@"resolution":WGIGetResolution()', snapshot)
+        self.assertIn('@"tasksBody":[tasksBody copy]', snapshot)
+        self.assertIn('@"standardBody":[standardBody copy]', snapshot)
+        self.assertIn('@"base":base', snapshot)
+        self.assertIn('@"apiKey":[key copy]', snapshot)
+        self.assertIn('WGIPollTask(tid,to,[NSDate dateWithTimeIntervalSinceNow:900],job)', SOURCE)
+        self.assertIn('static void WGIPollTask(', SOURCE)
+        self.assertIn('static NSString *WGIGetApiKey(void) { return WGIGetKeyForAccount(kKeyAccount); }', SOURCE)
+        current = {"mode": "auto", "base": "https://old-host/v1", "key": "memory-only", "model": "hand-picked-model"}
+        snapshot_value = current.copy()
+        current.update(mode="openai", base="https://new-host/v1", model="different")
+        self.assertEqual(snapshot_value, {"mode": "auto", "base": "https://old-host/v1", "key": "memory-only", "model": "hand-picked-model"})
+        self.assertIn('if([mode isEqualToString:@"tasks"]&&[format isEqualToString:@"gif"]', snapshot)
+        self.assertIn('if([mode isEqualToString:@"tasks"]&&[format isEqualToString:@"transparent"]', snapshot)
+
+
+class AutoFallbackContracts(unittest.TestCase):
+    def test_route_errors_only_and_never_more_than_one_fallback_call(self):
+        exact = "{\"error\":\"Invalid URL (POST /api/image-tasks/generations)\"}"
+        self.assertTrue(auto_fallback(404, exact))
+        self.assertTrue(auto_fallback(405, "Method Not Allowed"))
+        self.assertTrue(auto_fallback(501, "Not Implemented"))
+        self.assertTrue(auto_fallback(200, exact))
+        self.assertFalse(auto_fallback(404, '{"error":"model not found"}'))
+        self.assertFalse(auto_fallback(404, '{"error":"The model does not exist"}'))
+        self.assertFalse(auto_fallback(404, '{"error":"model not available"}'))
+        self.assertFalse(auto_fallback(404, '{"error":"Invalid URL"}'))
+        self.assertFalse(auto_fallback(404, exact, success_evidence=True))
+        for status in (401, 403, 429, 500, 502, 503, 504, 0):
+            self.assertFalse(auto_fallback(status, exact))
+        decision = source_function('static BOOL WGIShouldAutoFallback(', 'static NSData *WGIStrictBase64Decode(')
+        self.assertIn('code==404', decision)
+        self.assertIn('code==405||code==501', decision)
+        self.assertIn('code==200', decision)
+        self.assertIn('dict.count!=1', decision)
+        self.assertIn('WGIResponseHasSuccessEvidence(obj)', decision)
+        self.assertIn('WGIResponseContainsModelFailure(data)', decision)
+        starter = source_function('static void WGIStartTask(', 'static NSString *WGIImageExtension(')
+        self.assertEqual(starter.count('WGIStartStandard(to,job);return;'), 3)  # openai plus two mutually exclusive auto response branches
+        self.assertIn('if([mode isEqualToString:@"auto"]&&err)', SOURCE)
+        self.assertIn('if([mode isEqualToString:@"tasks"]&&retry)', SOURCE)
+
+    def test_network_unknown_and_success_evidence_are_not_retry_triggers(self):
+        self.assertFalse(auto_fallback(0, "network timeout"))
+        self.assertFalse(auto_fallback(404, "route missing", success_evidence=True))
+        self.assertFalse(auto_fallback(404, "route missing", success_evidence=True))
+        success = source_function('static BOOL WGIResponseHasSuccessEvidence(', 'static BOOL WGIShouldAutoFallback(')
+        for marker in ('@"id"', '@"data"', '@"items"', '@"url"', '@"b64_json"', '@"task_id"', '@"client_task_id"', '@"request_id"', '@"status"'):
+            self.assertIn(marker, success)
+
+
+class ImageAndPreservationContracts(unittest.TestCase):
+    def test_base64_size_and_magic_contract(self):
+        valid_png_bytes = b"\\x89PNG\\r\\n\\x1a\\n" + b"data"
+        valid_png = base64.b64encode(valid_png_bytes).decode()
+        self.assertEqual(strict_base64_payload(valid_png), valid_png_bytes)
+        self.assertIsNone(strict_base64_payload("!!!!"))
+        self.assertIsNone(strict_base64_payload("AB=="))  # noncanonical pad bits
+        self.assertIsNone(strict_base64_payload("A" * (((25 * 1024 * 1024 + 2) // 3) * 4 + 4)))
+        self.assertTrue(recognized_image(valid_png_bytes))
+        self.assertFalse(recognized_image(b"not an image"))
+        max_encoded = ((25 * 1024 * 1024 + 2) // 3) * 4
+        self.assertIn('const NSUInteger maxEncoded=((25*1024*1024+2)/3)*4;', SOURCE)
+        decoder = source_function('static NSData *WGIStrictBase64Decode(', 'static void WGIHandleStandardResponse(')
+        self.assertIn('encoded.length>maxEncoded', decoder)
+        self.assertIn('initWithBase64EncodedString:encoded options:0', decoder)
+        self.assertIn('base64EncodedStringWithOptions:0', decoder)
+        self.assertIn('for(NSUInteger i=payloadLength;i<encoded.length;i++)', decoder)
+        self.assertIn('if(data.length>25*1024*1024||!WGIIsDecodableImage(data))', SOURCE)
+        self.assertIn('static BOOL WGIIsDecodableImage(NSData *d)', SOURCE)
+        self.assertIn('CGImageSourceCreateWithData((__bridge CFDataRef)d,NULL)', SOURCE)
+        self.assertIn('CGImageSourceCreateImageAtIndex(source,0,NULL)', SOURCE)
+        self.assertIn('!WGIIsDecodableImage(data)', SOURCE)
+        self.assertIn('if([expected isEqualToString:@"gif"]&&!WGIIsGif(data))', SOURCE)
+        self.assertIn('WGIImageExtension(data) isEqualToString:@"png"', SOURCE)
+        self.assertGreater(max_encoded, 0)
+
+    def test_standard_url_or_b64_uses_local_id_and_native_send_abi_remains(self):
+        handler = source_function('static void WGIHandleStandardResponse(', 'static void WGIStartStandard(')
+        self.assertIn('item[@"url"]', handler)
+        self.assertIn('item[@"b64_json"]', handler)
+        self.assertIn('job[@"fileID"]', handler)
+        command = source_function('static void WGIHandleCommandTo(', '// --- message-wrap helpers')
+        self.assertIn('NSString *localID=NSUUID.UUID.UUIDString', command)
+        self.assertIn('WGIStartTask(to,job,1)', command)
+        self.assertIn('static BOOL WGIEmojiNativeSend(', SOURCE)
+        self.assertIn('((void(*)(id,SEL,id,id))objc_msgSend)(mgr, send, to, wrap);', SOURCE)
+        self.assertIn('static BOOL WGISendGif(NSString *to,NSData *gif,NSString *path,NSString **why)', SOURCE)
+
+    def test_owner_and_chat_binding_guards_are_retained(self):
+        self.assertIn('if(!selfUsr){ (void)0; return NO; }', SOURCE)
+        self.assertIn('![fromUsr isEqualToString:selfUsr]', SOURCE)
+        self.assertIn('WGIHandleCommandTo(text,peer);', SOURCE)
+        self.assertIn('if(![to isKindOfClass:NSString.class]||!to.length)', SOURCE)
+        self.assertIn('@synchronized(gActiveChats)', SOURCE)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

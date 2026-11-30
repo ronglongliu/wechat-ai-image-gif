@@ -1,0 +1,42 @@
+{
+  "protected_unchanged": {
+    "WGIGetKeyForAccount": true,
+    "WGISetKeyForAccount": true,
+    "WGIHasTrigger": true,
+    "WGITryImageWrap": true,
+    "WGIMakeAnimatedImage": true,
+    "WGISendGif": true,
+    "WGISelfUsrName": true,
+    "WGITryMessage": true,
+    "WGIHookSend3": true,
+    "WGIHookSend1": true,
+    "WGIHookAddOn": true,
+    "WGIHookAdd": true,
+    "WGIInstallHooks": true,
+    "WGIInstallRetry": true,
+    "WGIDownloadAttempt": true,
+    "WGIDownloadGif": true,
+    "WGIFinishDownload": false
+  },
+  "changed_functions": [
+    "WGISnapshotJob",
+    "WGIManualSettingsRow",
+    "WGIStartTask",
+    "WGIFinishDownload"
+  ],
+  "added_functions": [
+    "WGIAPIModeTitle",
+    "WGIGetAPIMode",
+    "WGIHandleStandardResponse",
+    "WGIHasExactTasksRouteError",
+    "WGIIsDecodableImage",
+    "WGIResponseContainsModelFailure",
+    "WGIResponseHasSuccessEvidence",
+    "WGIShouldAutoFallback",
+    "WGIStartStandard",
+    "WGIStrictBase64Decode",
+    "WGIURLForStandardBase"
+  ],
+  "removed_functions": [],
+  "pass": false
+}

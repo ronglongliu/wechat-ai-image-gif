@@ -1,13 +1,13 @@
 {
-  "status": "PASS_STATIC_BUILD_SIGN",
-  "product": "WeChatGIF-0.4.13-models-r2.dylib",
+  "status": "PASS_STATIC_ONLY",
+  "product": "WeChatGIF-0.4.14-api-modes.dylib",
   "architecture": "arm64e",
   "cpu_subtype": "0x80000002",
   "minimum_ios": "15.0",
   "sdk_metadata_version": "16.4",
-  "bytes": 196432,
-  "dylib_sha256": "5a61b40fb97129ba9d8037c40f49e895f994e0e85bdd40127e02876a070b8df6",
-  "install_name": "@rpath/WeChatGIF-0.4.13-models-r2.dylib",
+  "bytes": 213232,
+  "dylib_sha256": "a26a89a999a05a6d03dce092e12ff13f77c83e3544f3eeb5fba9822d47b9302b",
+  "install_name": "@rpath/WeChatGIF-0.4.14-api-modes.dylib",
   "dependencies": [
     "/usr/lib/libSystem.B.dylib",
     "/usr/lib/libobjc.A.dylib",
@@ -18,9 +18,9 @@
     "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics",
     "/System/Library/Frameworks/QuartzCore.framework/QuartzCore"
   ],
-  "binding_count": 133,
-  "authenticated_object_relocations": 507,
-  "authenticated_symbol_stub_entries": 57,
+  "binding_count": 134,
+  "authenticated_object_relocations": 546,
+  "authenticated_symbol_stub_entries": null,
   "chained_pointer_formats": [
     12
   ],
@@ -55,11 +55,11 @@
   "source_unchanged": true,
   "device_tested": false,
   "installed_or_injected": false,
-  "source_sha256_r2": "ba527ce402a44f02747f87f92274dc00f09ec2d6792a6ebcb89afd232cea6dd7",
+  "source_sha256_r2": "0f5243a0277fb9fb7c3e11503bb71e319d8b6c52209caf439b027f6678975a31",
   "scope": "offline compile/link/ad-hoc sign and static verification; no device execution, install, injection, network or model API calls",
   "compile_warnings": {
-    "count": 6,
-    "note": "unused variable/parameter warnings inherited from the original code; no source edits made to silence them"
+    "count": 0,
+    "note": "clean compile with pinned Clang 21.1.2"
   },
   "signature": {
     "type": "ad-hoc",
@@ -72,5 +72,27 @@
     "ld64": "203bec7480c9f5bd0409acbfe18828d4e45a5f9fd702d1efeb4ac027dd7d85cf",
     "macho_helper": "f911be159794845d78e504e7017752dd125f31f62b97a2bfddabf3f623aac0f2",
     "sdk_stubs_helper": "d55087ff417e9c6b63f449fb9b910710ab883a456c5efb5135df22a8cc945949"
+  },
+  "source_sha256": "0f5243a0277fb9fb7c3e11503bb71e319d8b6c52209caf439b027f6678975a31",
+  "version": "0.4.14-api-modes",
+  "historical_r2_sha256": "5a61b40fb97129ba9d8037c40f49e895f994e0e85bdd40127e02876a070b8df6",
+  "notes": [
+    "Local compile-time type fix (id->NSDictionary*) only; behavior unchanged.",
+    "Static PASS is not device load, Hook correctness, or API end-to-end validation."
+  ],
+  "toolchain": {
+    "sha256": "87ba8b9d152c4a2277f6f4a9c04442e3bf3fba08a773dd7cba05bbeb5227d43e",
+    "sdk_tbd_sha256": {
+      "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation.tbd": "4200a40d9d1b0c08e9ca048b850b032ad8bce552c193d054c14e0631caffc536",
+      "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics.tbd": "1b373373c00d58dc7b5ed3353496031b78ff67b5c52dbcd0a256707dc677f90a",
+      "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd": "05b79f746b5ba93929dbdbeb8526c98887f9de3f283621f19cab262ed124da66",
+      "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/ImageIO.framework/ImageIO.tbd": "2e0650fedd0858c8c09af2aeb98bf3939c155a328ef80975c61862df173ced01",
+      "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/QuartzCore.framework/QuartzCore.tbd": "6314044fcebd8b312858026a9a5e17f9c2634303bb7c2eeec03565292d2a21cd",
+      "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Security.framework/Security.tbd": "2e1240fa46c24afc24002c82e9acf5a9ebef950c55febd80acf2e6d5f29f55f5",
+      "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd": "20b87d6f5aa39029f1b176b90cb3101af56d4a231fd78bfbfb3059855db031ab",
+      "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libSystem.B.tbd": "1ab02266a39491a8bd5a91ba36d5c8c8c6ac6efb92099e1091a1fd2370fc53e3",
+      "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd": "fac08e4c47fe8500b8cdf15205819c3f73166d71350a1fc0fe1741d01f6500da"
+    },
+    "source_sha256": "ba527ce402a44f02747f87f92274dc00f09ec2d6792a6ebcb89afd232cea6dd7"
   }
 }
