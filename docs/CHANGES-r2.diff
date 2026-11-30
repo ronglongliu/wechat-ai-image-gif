@@ -1,0 +1,42 @@
+# Public diff. The removed default endpoint and vendor host are masked on purpose:
+# this repository must not re-publish the very value it strips from the binary.
+# Reverse-applying this masked text does NOT reproduce r1 byte-for-byte; the exact
+# internal diff was verified separately before masking.
+--- WeChatGIF-0.4.13-models-r1-SOURCE.m
++++ WeChatGIF-0.4.13-models-r2.m
+@@ -30,7 +30,7 @@
+     return [v isKindOfClass:NSString.class] && [v length] ? v : fallback;
+ }
+ static BOOL WGIIsEnabled(void) { return [[NSUserDefaults standardUserDefaults] boolForKey:kEnabled]; }
+-static NSString *WGIGetBase(void) { return WGIGetString(kBaseURL,@"https://<REDACTED-DEFAULT-ENDPOINT>"); }
++static NSString *WGIGetBase(void) { return WGIGetString(kBaseURL,@""); }
+ static NSString *WGIGetModel(void) { return WGIGetString(kModel,@"gpt-image-2.6"); }
+ static NSString *WGIGetPrefix(void) { return WGIGetString(kPrefix,@"#gif"); }
+ static NSString *WGIGetSize(void) { return WGIGetString(kSize,@"1024x1024"); }
+@@ -527,7 +527,7 @@
+ }
+ - (NSString *)valueForRow:(NSInteger)row {
+     switch(row) {
+-        case 2:return WGIGetBase();
++        case 2:{NSString *base=WGIGetBase();return base.length?base:@"未设置";}
+         case 3:return WGIGetApiKey().length?@"已单独保存到钥匙串":@"未设置";
+         case 5:return WGIGetModel(); case 6:return WGIGetPrefix();
+         case 7:return WGIOptionTitle(WGIModelSizeOptions(),WGIGetSize());
+@@ -592,7 +592,7 @@
+     [a addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
+     [a addAction:[UIAlertAction actionWithTitle:@"保存" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *x){NSString *v=[a.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+         if(row==3){if(v.length&&!WGISetApiKey(v)){[self showMessage:@"钥匙串保存失败。" title:@"保存失败"];return;}}
+-        else if(row==2){NSURLComponents *c=[NSURLComponents componentsWithString:v];if(![c.scheme.lowercaseString isEqualToString:@"https"]||!c.host.length||c.user.length||c.password.length||c.query.length||c.fragment.length){[self showMessage:@"请输入有效 HTTPS Base URL，例如 https://<REDACTED-DEFAULT-ENDPOINT>" title:@"URL 无效"];return;}while([v hasSuffix:@"/"])v=[v substringToIndex:v.length-1];[[NSUserDefaults standardUserDefaults] setObject:v forKey:key];}
++        else if(row==2){NSURLComponents *c=[NSURLComponents componentsWithString:v];if(![c.scheme.lowercaseString isEqualToString:@"https"]||!c.host.length||c.user.length||c.password.length||c.query.length||c.fragment.length){[self showMessage:@"请输入有效 HTTPS Base URL。" title:@"URL 无效"];return;}while([v hasSuffix:@"/"])v=[v substringToIndex:v.length-1];[[NSUserDefaults standardUserDefaults] setObject:v forKey:key];}
+         else if(row==5){if(!v.length||v.length>120){[self showMessage:@"请输入有效模型名。" title:@"参数无效"];return;}[[NSUserDefaults standardUserDefaults] setObject:v forKey:key];}
+         else {if(!v.length||v.length>120||[v rangeOfCharacterFromSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].location!=NSNotFound){[self showMessage:@"前缀请设置为不含空格的短标记，例如 #gif。" title:@"参数无效"];return;}[[NSUserDefaults standardUserDefaults] setObject:v forKey:key];}
+         [self.table reloadData];}]];[self presentViewController:a animated:YES completion:nil];
+@@ -1377,7 +1377,7 @@
+         BOOL host=[bundle isEqualToString:@"com.tencent.xin"];
+ 
+         if(!host){(void)0;return;}
+-        [[NSUserDefaults standardUserDefaults] registerDefaults:@{kEnabled:@NO,kBaseURL:@"https://<REDACTED-DEFAULT-ENDPOINT>",kModel:@"gpt-image-2.6",kPrefix:@"/生图",kSize:@"1024x1024",kResolution:@"1K",kQuality:@"auto",kOutputFormat:@"gif"}];
++        [[NSUserDefaults standardUserDefaults] registerDefaults:@{kEnabled:@NO,kBaseURL:@"",kModel:@"gpt-image-2.6",kPrefix:@"/生图",kSize:@"1024x1024",kResolution:@"1K",kQuality:@"auto",kOutputFormat:@"gif"}];
+         gActiveChats=[NSMutableSet set];
+ 
+         dispatch_after(dispatch_time(DISPATCH_TIME_NOW,2*NSEC_PER_SEC),dispatch_get_main_queue(),^{(void)0;WGIInstallRetry(0);});

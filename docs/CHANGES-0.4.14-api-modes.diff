@@ -1,0 +1,316 @@
+--- a/src/WeChatGIF-0.4.13-models-r2.m
++++ b/src/WeChatGIF-0.4.14-api-modes.m
+@@ -21,6 +21,7 @@
+ static NSString * const kResolution = @"com.minis.wechatgif.resolution";
+ static NSString * const kQuality = @"com.minis.wechatgif.quality";
+ static NSString * const kOutputFormat = @"com.minis.wechatgif.outputFormat";
++static NSString * const kAPIMode = @"com.minis.wechatgif.apiMode";
+ static NSString * const kKeyService = @"com.minis.wechatgif";
+ static NSString * const kKeyAccount = @"api-key";            // 0.4.11 account: keep intact
+ static NSString * const kLastStatus = @"com.minis.wechatgif.lastStatus";
+@@ -38,6 +39,15 @@
+ static NSString *WGIGetResolution(void) { return WGIGetString(kResolution,@"1K"); }
+ static NSString *WGIGetQuality(void) { return WGIGetString(kQuality,@"auto"); }
+ static NSString *WGIGetOutputFormat(void) { return WGIGetString(kOutputFormat,@"gif"); }
++static NSString *WGIGetAPIMode(void) {
++    NSString *mode=WGIGetString(kAPIMode,@"auto");
++    return [@[@"auto",@"tasks",@"openai"] containsObject:mode] ? mode : @"auto";
++}
++static NSString *WGIAPIModeTitle(NSString *mode) {
++    if ([mode isEqualToString:@"tasks"]) return @"手动 tasks 异步";
++    if ([mode isEqualToString:@"openai"]) return @"手动 OpenAI 标准同步";
++    return @"自动识别";
++}
+ 
+ 
+ // Presets are copied from the supplied API documentation. Values are sent verbatim.
+@@ -267,6 +277,16 @@
+     NSURL *url=WGIURLForBase(base,@"api/image-tasks",YES);if(!url)return nil;
+     NSURLComponents *c=[NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO];c.queryItems=@[[NSURLQueryItem queryItemWithName:@"ids" value:taskID]];return c.URL;
+ }
++// Standard OpenAI-compatible routing. A bare host is normalized to /v1; an
++// existing /v1 or a custom proxy prefix is preserved exactly once.
++static NSURL *WGIURLForStandardBase(NSString *base) {
++    NSURLComponents *c=[NSURLComponents componentsWithString:base];
++    if(!c||![c.scheme.lowercaseString isEqualToString:@"https"]||!c.host.length||c.user.length||c.password.length||c.query.length||c.fragment.length)return nil;
++    NSString *p=c.path?:@""; while(p.length&&[p hasSuffix:@"/"])p=[p substringToIndex:p.length-1];
++    if(!p.length)p=@"/v1";
++    c.path=[NSString stringWithFormat:@"%@/images/generations",p];
++    return c.URL;
++}
+ static BOOL WGIValidSize(NSString *s) {
+     if ([s.lowercaseString isEqualToString:@"auto"]) return YES;
+     NSRegularExpression *re=[NSRegularExpression regularExpressionWithPattern:@"^[0-9]{2,5}x[0-9]{2,5}$" options:0 error:nil];
+@@ -278,21 +298,33 @@
+     NSString *key=WGIGetApiKey();
+     if(!key.length){if(why)*why=@"请先配置模型 API Key。";return nil;}
+     NSString *base=WGIGetBase();
+-    NSURL *url=WGIURLForBase(base,@"api/image-tasks/generations",YES);
+-    if(!url){if(why)*why=@"模型 API Base URL 不是有效 HTTPS 地址。";return nil;}
+-    NSMutableDictionary *body=[NSMutableDictionary new];body[@"prompt"]=prompt;
+-    NSString *format=WGIGetOutputFormat();
+-    {
+-        NSString *model=WGIGetModel();
+-        if(![@[@"gif",@"png",@"transparent"] containsObject:format]){if(why)*why=@"输出格式无效，请重新选择。";return nil;}
+-        if([format isEqualToString:@"gif"]&&![model isEqualToString:@"gpt-image-2.6"]){if(why)*why=@"GIF 仅支持 gpt-image-2.6；请切换模型或选择静态图。";return nil;}
+-        if([format isEqualToString:@"transparent"]&&![@[@"gpt-image-2.5",@"gpt-image-2.6"] containsObject:model]){if(why)*why=@"透明底仅支持 gpt-image-2.5 或 gpt-image-2.6。";return nil;}
+-        if(!WGIValidSize(WGIGetSize())||![@[@"1K",@"2K",@"4K"] containsObject:WGIGetResolution()]||![@[@"low",@"medium",@"high",@"auto"] containsObject:WGIGetQuality()]){if(why)*why=@"模型接口尺寸、清晰度或画质设置无效，请重新选择。";return nil;}
+-        body[@"client_task_id"]=clientID;body[@"model"]=model;body[@"size"]=WGIGetSize();body[@"resolution"]=WGIGetResolution();body[@"quality"]=WGIGetQuality();
+-        if([format isEqualToString:@"gif"])body[@"output_format"]=@"gif";
+-        else if([format isEqualToString:@"transparent"])body[@"background"]=@"transparent";
+-    }
+-    return @{@"mode":@"model",@"base":base,@"endpoint":url.absoluteString,@"apiKey":[key copy],@"format":format,@"body":[body copy]};
++    NSURL *tasksURL=WGIURLForBase(base,@"api/image-tasks/generations",YES);
++    NSURL *standardURL=WGIURLForStandardBase(base);
++    if(!tasksURL||!standardURL){if(why)*why=@"模型 API Base URL 不是有效 HTTPS 地址。";return nil;}
++    NSString *format=WGIGetOutputFormat(), *model=WGIGetModel();
++    if(![@[@"gif",@"png",@"transparent"] containsObject:format]){if(why)*why=@"输出格式无效，请重新选择。";return nil;}
++    if(!WGIValidSize(WGIGetSize())||![@[@"1K",@"2K",@"4K"] containsObject:WGIGetResolution()]||![@[@"low",@"medium",@"high",@"auto"] containsObject:WGIGetQuality()]){if(why)*why=@"模型接口尺寸、清晰度或画质设置无效，请重新选择。";return nil;}
++
++    // Legacy tasks request: preserve its historical model/GIF/transparent constraints.
++    NSMutableDictionary *tasksBody=[NSMutableDictionary dictionaryWithDictionary:@{@"prompt":prompt, @"client_task_id":clientID, @"model":model, @"size":WGIGetSize(), @"resolution":WGIGetResolution(), @"quality":WGIGetQuality()}];
++    NSString *mode=WGIGetAPIMode();
++    if([mode isEqualToString:@"tasks"]&&[format isEqualToString:@"gif"]&&![model isEqualToString:@"gpt-image-2.6"]){if(why)*why=@"GIF 仅支持 gpt-image-2.6；请切换模型或选择静态图。";return nil;}
++    if([mode isEqualToString:@"tasks"]&&[format isEqualToString:@"transparent"]&&![@[@"gpt-image-2.5",@"gpt-image-2.6"] containsObject:model]){if(why)*why=@"透明底仅支持 gpt-image-2.5 或 gpt-image-2.6。";return nil;}
++    if([format isEqualToString:@"gif"])tasksBody[@"output_format"]=@"gif";
++    else if([format isEqualToString:@"transparent"])tasksBody[@"background"]=@"transparent";
++
++    // Standard body deliberately has no task-only fields. GIF is an optional
++    // upstream extension; the response is still required to be a real GIF.
++    NSMutableDictionary *standardBody=[NSMutableDictionary dictionaryWithDictionary:@{@"prompt":prompt, @"model":model, @"size":WGIGetSize(), @"quality":WGIGetQuality(), @"n":@1}];
++    if([format isEqualToString:@"transparent"])standardBody[@"background"]=@"transparent";
++    if([format isEqualToString:@"gif"])standardBody[@"output_format"]=@"gif";
++
++    NSString *endpoint=[mode isEqualToString:@"openai"]?standardURL.absoluteString:tasksURL.absoluteString;
++    NSDictionary *body=[mode isEqualToString:@"openai"]?standardBody:tasksBody;
++    return @{@"mode":mode, @"base":base, @"endpoint":endpoint,
++             @"tasksEndpoint":tasksURL.absoluteString, @"standardEndpoint":standardURL.absoluteString,
++             @"apiKey":[key copy], @"format":format, @"fileID":clientID,
++             @"body":[body copy], @"tasksBody":[tasksBody copy], @"standardBody":[standardBody copy]};
+ }
+ 
+ static NSMutableSet *gActiveChats;
+@@ -472,7 +504,7 @@
+     (void)tableView; (void)section;
+     NSString *message=self.notice?:@"";
+     if(self.models.count && !self.visibleModels.count)message=[message stringByAppendingString:@"没有匹配当前搜索的模型。"];
+-    return [message stringByAppendingString:@"\n点选即保存，仅更改模型名；不改尺寸、画质、输出格式或其他配置。列表中的模型不一定支持当前生图接口，原有 GIF / 透明底限制仍然生效。返回设置页仍可手动填写模型。"];
++    return [message stringByAppendingString:@"\n点选即保存，仅更改模型名；不改尺寸、画质、输出格式或其他配置。列表中的模型不一定支持所选生图接口；tasks 模式沿用原有 GIF / 透明底限制，标准模式由上游能力决定。返回设置页仍可手动填写模型。"];
+ }
+ - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)path {
+     UITableViewCell *cell=[tableView dequeueReusableCellWithIdentifier:@"WGIModel413"];
+@@ -501,7 +533,7 @@
+ // <<< WGI MODEL PICKER 0.4.13-models-r1 END
+ 
+ static NSInteger WGIManualSettingsRow(NSInteger visible) {
+-    static const NSInteger rows[]={0,2,3,5,11,6,7,8,9,10};
++    static const NSInteger rows[]={0,2,3,4,5,11,6,7,8,9,10};
+     return rows[visible];
+ }
+ @interface WGISettingsController412 : UIViewController <UITableViewDataSource,UITableViewDelegate>
+@@ -519,16 +551,17 @@
+ - (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }
+ - (void)statusChanged { [self.table reloadData]; }
+ - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 2; }
+-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return section==0?10:3; }
++- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return section==0?11:3; }
+ - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section { return section==0?@"生成设置（/生图流程保留）":@"密钥与状态"; }
+ - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+-    if(section!=0)return @"AI绘图 0.4.13 · 手动接口配置及原有密钥沿用。";
+-    return @"GIF 仅限 gpt-image-2.6；透明底 PNG 仅限 2.5/2.6，两者互斥。静态图不传 output_format，采用服务端默认编码。resolution 优先决定计费档；微信普通图片发送可能重编码透明通道。已开始的任务继续使用提交时的配置。";
++    if(section!=0)return @"AI绘图 0.4.14 · 三种接口模式；旧 api-key 钥匙串项目沿用。";
++    return @"自动识别先走 tasks；仅遇明确路由不存在/方法不支持时切换一次标准接口。标准接口使用 /v1/images/generations；GIF 是上游可选扩展，仍须返回真 GIF。已开始的任务继续使用提交时的快照。";
+ }
+ - (NSString *)valueForRow:(NSInteger)row {
+     switch(row) {
+         case 2:{NSString *base=WGIGetBase();return base.length?base:@"未设置";}
+         case 3:return WGIGetApiKey().length?@"已单独保存到钥匙串":@"未设置";
++        case 4:return WGIAPIModeTitle(WGIGetAPIMode());
+         case 5:return WGIGetModel(); case 6:return WGIGetPrefix();
+         case 7:return WGIOptionTitle(WGIModelSizeOptions(),WGIGetSize());
+         case 8:return WGIGetResolution();
+@@ -541,10 +574,10 @@
+     NSInteger row=p.section==0?WGIManualSettingsRow(p.row):p.row; UITableViewCell *cell=[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil];
+     cell.backgroundColor=UIColor.secondarySystemGroupedBackgroundColor; cell.textLabel.textColor=UIColor.labelColor; cell.detailTextLabel.textColor=UIColor.secondaryLabelColor;
+     if (p.section==0) {
+-        NSArray *titles=@[@"启用前缀触发",@"",@"手动模型 API Base URL",@"模型 API Key",@"",@"模型",@"触发前缀",@"比例 / 尺寸预设",@"清晰度",@"画质",@"输出格式",@"获取模型并选择"];
++        NSArray *titles=@[@"启用前缀触发",@"",@"手动模型 API Base URL",@"模型 API Key",@"接口接入模式",@"模型",@"触发前缀",@"比例 / 尺寸预设",@"清晰度",@"画质",@"输出格式",@"获取模型并选择"];
+         cell.textLabel.text=titles[row]; cell.detailTextLabel.text=[self valueForRow:row];
+         if(row==0){UISwitch *sw=[[UISwitch alloc] init];sw.on=WGIIsEnabled();[sw addTarget:self action:@selector(enableChanged:) forControlEvents:UIControlEventValueChanged];cell.accessoryView=sw;cell.selectionStyle=UITableViewCellSelectionStyleNone;}
+-        else if(row==2||row==3||row==5||row==6||row==7||row>=8) cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;
++        else if(row==2||row==3||row==4||row==5||row==6||row==7||row>=8) cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;
+     } else {
+         NSArray *titles=@[@"查询模型 API 积分余额",@"清除模型 API Key",@"最近状态"];
+         cell.textLabel.text=titles[row];
+@@ -616,7 +649,7 @@
+ - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)p {
+     [tableView deselectRowAtIndexPath:p animated:YES];
+     NSInteger row=p.section==0?WGIManualSettingsRow(p.row):p.row;
+-    if(p.section==0){switch(row){case 11:[self chooseModelFromAPI];break;case 2:case 3:case 5:case 6:[self editTextRow:row];break;case 7:[self chooseSize];break;case 8:[self presentOptions:@[@{@"title":@"1K",@"value":@"1K"},@{@"title":@"2K",@"value":@"2K"},@{@"title":@"4K",@"value":@"4K"}] title:@"清晰度档" key:kResolution current:WGIGetResolution()];break;case 9:[self presentOptions:@[@{@"title":@"low",@"value":@"low"},@{@"title":@"medium",@"value":@"medium"},@{@"title":@"high",@"value":@"high"},@{@"title":@"auto",@"value":@"auto"}] title:@"画质" key:kQuality current:WGIGetQuality()];break;case 10:[self presentOptions:@[@{@"title":@"静态图 · 服务端默认格式",@"value":@"png"},@{@"title":@"GIF · 9 帧循环",@"value":@"gif"},@{@"title":@"透明底 PNG",@"value":@"transparent"}] title:@"输出格式" key:kOutputFormat current:WGIGetOutputFormat()];break;default:break;}return;}
++    if(p.section==0){switch(row){case 4:[self presentOptions:@[@{@"title":@"自动识别",@"value":@"auto"},@{@"title":@"手动 tasks 异步",@"value":@"tasks"},@{@"title":@"手动 OpenAI 标准同步",@"value":@"openai"}] title:@"接口接入模式" key:kAPIMode current:WGIGetAPIMode()];break;case 11:[self chooseModelFromAPI];break;case 2:case 3:case 5:case 6:[self editTextRow:row];break;case 7:[self chooseSize];break;case 8:[self presentOptions:@[@{@"title":@"1K",@"value":@"1K"},@{@"title":@"2K",@"value":@"2K"},@{@"title":@"4K",@"value":@"4K"}] title:@"清晰度档" key:kResolution current:WGIGetResolution()];break;case 9:[self presentOptions:@[@{@"title":@"low",@"value":@"low"},@{@"title":@"medium",@"value":@"medium"},@{@"title":@"high",@"value":@"high"},@{@"title":@"auto",@"value":@"auto"}] title:@"画质" key:kQuality current:WGIGetQuality()];break;case 10:[self presentOptions:@[@{@"title":@"静态图 · 服务端默认格式",@"value":@"png"},@{@"title":@"GIF · 9 帧循环",@"value":@"gif"},@{@"title":@"透明底 PNG",@"value":@"transparent"}] title:@"输出格式" key:kOutputFormat current:WGIGetOutputFormat()];break;default:break;}return;}
+     if(p.row==0)[self checkBalance];else if(p.row==1)[self clearKeyForAccount:kKeyAccount title:@"清除模型 API Key？"];;
+ }
+ @end
+@@ -1104,7 +1137,100 @@
+         dispatch_after(dispatch_time(DISPATCH_TIME_NOW,4*NSEC_PER_SEC),dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{WGIPollTask(taskID,to,deadline,job);});
+     }];[t resume];
+ }
++static BOOL WGIHasExactTasksRouteError(NSData *data) {
++    if(!data.length)return NO;
++    NSString *text=[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
++    if(!text.length)return NO;
++    return [text rangeOfString:@"Invalid URL (POST /api/image-tasks/generations)" options:NSCaseInsensitiveSearch].location!=NSNotFound;
++}
++static BOOL WGIResponseContainsModelFailure(NSData *data) {
++    if(!data.length)return NO;
++    NSString *text=[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
++    if(!text.length)return NO;
++    NSString *lower=text.lowercaseString;
++    return ([lower rangeOfString:@"model"].location!=NSNotFound &&
++            ([lower rangeOfString:@"not found"].location!=NSNotFound ||
++             [lower rangeOfString:@"does not exist"].location!=NSNotFound ||
++             [lower rangeOfString:@"not exist"].location!=NSNotFound ||
++             [lower rangeOfString:@"doesn't exist"].location!=NSNotFound ||
++             [lower rangeOfString:@"unsupported"].location!=NSNotFound ||
++             [lower rangeOfString:@"unknown model"].location!=NSNotFound ||
++             [lower rangeOfString:@"not available"].location!=NSNotFound));
++}
++static BOOL WGIResponseHasSuccessEvidence(id obj) {
++    if(![obj isKindOfClass:NSDictionary.class])return NO;
++    if([obj[@"id"] isKindOfClass:NSString.class]&&[obj[@"id"] length])return YES;
++    if([obj[@"data"] isKindOfClass:NSArray.class]&&[obj[@"data"] count])return YES;
++    if([obj[@"items"] isKindOfClass:NSArray.class]&&[obj[@"items"] count])return YES;
++    for(NSString *key in @[@"url",@"b64_json",@"output",@"image",@"task_id",@"taskId",@"taskID",@"client_task_id",@"request_id",@"requestId"])
++        if([obj[key] isKindOfClass:NSString.class]&&[obj[key] length])return YES;
++    NSString *status=[obj[@"status"] isKindOfClass:NSString.class]?[obj[@"status"] lowercaseString]:@"";
++    return status.length&&![status isEqualToString:@"error"];
++}
++static BOOL WGIShouldAutoFallback(NSInteger code,NSData *data) {
++    id obj=data.length?[NSJSONSerialization JSONObjectWithData:data options:0 error:nil]:nil;
++    if(WGIResponseHasSuccessEvidence(obj)||WGIResponseContainsModelFailure(data))return NO;
++    if(code==401||code==403||code==429||(code>=500&&code!=501))return NO;
++    if(code==404)return WGIHasExactTasksRouteError(data);
++    if(code==405||code==501)return YES;
++    // Some proxies return HTTP 200 with an error-only body. Only the exact route
++    // diagnostic permits one fallback; generic "invalid URL" text is insufficient.
++    if(code==200) {
++        if(![obj isKindOfClass:NSDictionary.class]||obj.count!=1||!obj[@"error"])return NO;
++        return WGIHasExactTasksRouteError(data);
++    }
++    return NO;
++}
++static NSData *WGIStrictBase64Decode(NSString *encoded) {
++    const NSUInteger maxEncoded=((25*1024*1024+2)/3)*4;
++    if(![encoded isKindOfClass:NSString.class]||!encoded.length||encoded.length>maxEncoded||encoded.length%4!=0)return nil;
++    NSUInteger padCount=0;
++    if([encoded hasSuffix:@"="])padCount++;
++    if(encoded.length>1&&[encoded characterAtIndex:encoded.length-2]=='=')padCount++;
++    NSUInteger payloadLength=encoded.length-padCount;
++    for(NSUInteger i=0;i<payloadLength;i++) {
++        unichar c=[encoded characterAtIndex:i];
++        BOOL ok=(c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='+'||c=='/';
++        if(!ok)return nil;
++    }
++    for(NSUInteger i=payloadLength;i<encoded.length;i++)if([encoded characterAtIndex:i]!='=')return nil;
++    if((padCount==0&&payloadLength%4!=0)||(padCount==1&&payloadLength%4!=3)||(padCount==2&&payloadLength%4!=2))return nil;
++    NSData *d=[[NSData alloc] initWithBase64EncodedString:encoded options:0];
++    if(!d.length||![[d base64EncodedStringWithOptions:0] isEqualToString:encoded])return nil;
++    return d;
++}
++static void WGIHandleStandardResponse(NSData *data,NSString *to,NSDictionary *job) {
++    id root=data.length?[NSJSONSerialization JSONObjectWithData:data options:0 error:nil]:nil;
++    NSArray *items=[root isKindOfClass:NSDictionary.class]?root[@"data"]:nil;
++    NSDictionary *item=([items isKindOfClass:NSArray.class]&&items.firstObject&&[items.firstObject isKindOfClass:NSDictionary.class])?items.firstObject:nil;
++    if(!item){WGIReleaseChat(to,@"响应错误",@"标准图片接口没有返回 data[0] 图片结果。");return;}
++    NSString *url=[item[@"url"] isKindOfClass:NSString.class]?item[@"url"]:nil;
++    if(url.length){WGIDownloadGif(url,to,job[@"fileID"],job);return;}
++    NSString *encoded=[item[@"b64_json"] isKindOfClass:NSString.class]?item[@"b64_json"]:nil;
++    NSData *decoded=WGIStrictBase64Decode(encoded);
++    if(!decoded){WGIReleaseChat(to,@"响应错误",@"标准图片接口返回的 b64_json 无效、超限或无法严格解码。");return;}
++    WGIFinishDownload(decoded,to,job[@"fileID"],job);
++}
++static void WGIStartStandard(NSString *to,NSDictionary *job) {
++    NSURL *url=[NSURL URLWithString:job[@"standardEndpoint"]?:job[@"endpoint"]];
++    NSString *apiKey=job[@"apiKey"]; NSDictionary *body=job[@"standardBody"]?:job[@"body"];
++    if(!url||!apiKey.length||![body isKindOfClass:NSDictionary.class]){WGIReleaseChat(to,@"配置错误",@"提交时保存的标准接口配置无效。");return;}
++    NSError *je=nil;NSData *json=[NSJSONSerialization dataWithJSONObject:body options:0 error:&je];
++    if(!json||je){WGIReleaseChat(to,@"参数错误",@"请求参数无法编码。");return;}
++    NSMutableURLRequest *r=[NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:300];
++    r.HTTPMethod=@"POST";r.HTTPBody=json;
++    [r setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
++    [r setValue:[@"Bearer " stringByAppendingString:apiKey] forHTTPHeaderField:@"Authorization"];
++    NSURLSessionDataTask *t=[[NSURLSession sharedSession] dataTaskWithRequest:r completionHandler:^(NSData *response,NSURLResponse *resp,NSError *err){
++        NSInteger code=[resp isKindOfClass:NSHTTPURLResponse.class]?((NSHTTPURLResponse *)resp).statusCode:0;
++        if(err||code<200||code>=300){WGIReleaseChat(to,@"标准接口提交失败",WGIErrorText(response,[NSString stringWithFormat:@"提交失败（HTTP %ld）。",(long)code]));return;}
++        WGIHandleStandardResponse(response,to,job);
++    }];
++    [t resume];
++}
+ static void WGIStartTask(NSString *to,NSDictionary *job,NSUInteger retry) {
++    NSString *mode=job[@"mode"];
++    if([mode isEqualToString:@"openai"]){WGIStartStandard(to,job);return;}
+     NSURL *url=[NSURL URLWithString:job[@"endpoint"]];NSString *apiKey=job[@"apiKey"];NSDictionary *body=job[@"body"];
+     if(!url||!apiKey.length){WGIReleaseChat(to,@"配置错误",@"提交时保存的模型 API 配置无效。");return;}
+     NSError *je=nil;NSData *json=[NSJSONSerialization dataWithJSONObject:body options:0 error:&je];if(!json||je){WGIReleaseChat(to,@"参数错误",@"请求参数无法编码。");return;}
+@@ -1112,16 +1238,26 @@
+     [r setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];[r setValue:[@"Bearer " stringByAppendingString:apiKey] forHTTPHeaderField:@"Authorization"];
+     NSURLSessionDataTask *t=[[NSURLSession sharedSession] dataTaskWithRequest:r completionHandler:^(NSData *data,NSURLResponse *resp,NSError *err){
+         NSInteger code=[resp isKindOfClass:NSHTTPURLResponse.class]?((NSHTTPURLResponse *)resp).statusCode:0;
+-        if((err||code==0||code==502||code==503||code==504)&&retry){dispatch_after(dispatch_time(DISPATCH_TIME_NOW,2*NSEC_PER_SEC),dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{WGIStartTask(to,job,retry-1);});return;}
+-        if(err||code<200||code>=300){WGIReleaseChat(to,@"提交失败",WGIErrorText(data,[NSString stringWithFormat:@"提交失败（HTTP %ld）。",(long)code]));return;}
+-        id obj=data.length?[NSJSONSerialization JSONObjectWithData:data options:0 error:nil]:nil;NSString *tid=([obj isKindOfClass:NSDictionary.class]&&[obj[@"id"] isKindOfClass:NSString.class])?obj[@"id"]:nil;
+-        if(!tid.length){WGIReleaseChat(to,@"响应错误",@"任务提交响应缺少 id。");return;}
++        // Auto never retries or submits twice after an uncertain/network response.
++        if([mode isEqualToString:@"auto"]&&err){WGIReleaseChat(to,@"提交失败",@"网络错误；为避免重复计费，未切换或重试。");return;}
++        if(err||code<200||code>=300){
++            if([mode isEqualToString:@"auto"]&&WGIShouldAutoFallback(code,data)){WGISetStatus(@"tasks 路由不可用，切换标准接口…");WGIStartStandard(to,job);return;}
++            if(err||code==0||code==502||code==503||code==504) {
++                if([mode isEqualToString:@"tasks"]&&retry){dispatch_after(dispatch_time(DISPATCH_TIME_NOW,2*NSEC_PER_SEC),dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{WGIStartTask(to,job,retry-1);});return;}
++            }
++            WGIReleaseChat(to,@"提交失败",WGIErrorText(data,[NSString stringWithFormat:@"提交失败（HTTP %ld）。",(long)code]));return;
++        }
++        id obj=data.length?[NSJSONSerialization JSONObjectWithData:data options:0 error:nil]:nil;
++        NSString *tid=([obj isKindOfClass:NSDictionary.class]&&[obj[@"id"] isKindOfClass:NSString.class])?obj[@"id"]:nil;
++        if(!tid.length){
++            if([mode isEqualToString:@"auto"]&&WGIShouldAutoFallback(code,data)){WGISetStatus(@"tasks 路由不可用，切换标准接口…");WGIStartStandard(to,job);return;}
++            WGIReleaseChat(to,@"响应错误",@"任务提交响应缺少 id。");return;
++        }
+         NSString *status=[obj[@"status"] isKindOfClass:NSString.class]?[obj[@"status"] lowercaseString]:@"queued";
+         if([status isEqualToString:@"error"]||[status isEqualToString:@"canceled"]){WGIReleaseChat(to,@"提交失败",WGIErrorText(data,@"服务端未能开始任务。"));return;}
+         dispatch_async(dispatch_get_main_queue(),^{WGISetStatus(@"已提交，等待生成…");});WGIPollTask(tid,to,[NSDate dateWithTimeIntervalSinceNow:900],job);
+     }];[t resume];
+ }
+-
+ 
+ static NSString *WGIImageExtension(NSData *d) {
+     const unsigned char *b=d.bytes;
+@@ -1132,8 +1268,19 @@
+     return nil;
+ }
+ static BOOL WGILooksLikeImage(NSData *d) { return WGIImageExtension(d)!=nil; }
++static BOOL WGIIsDecodableImage(NSData *d) {
++    if(!WGILooksLikeImage(d))return NO;
++    CGImageSourceRef source=CGImageSourceCreateWithData((__bridge CFDataRef)d,NULL);
++    if(!source)return NO;
++    size_t count=CGImageSourceGetCount(source);
++    CGImageRef image=count?CGImageSourceCreateImageAtIndex(source,0,NULL):NULL;
++    BOOL ok=image!=NULL;
++    if(image)CGImageRelease(image);
++    CFRelease(source);
++    return ok;
++}
+ static void WGIFinishDownload(NSData *data,NSString *to,NSString *taskID,NSDictionary *job) {
+-    if(data.length>25*1024*1024||!WGILooksLikeImage(data)){WGIReleaseChat(to,@"图片无效",@"结果不是有效图片，或超过 25 MB。");return;}
++    if(data.length>25*1024*1024||!WGIIsDecodableImage(data)){WGIReleaseChat(to,@"图片无效",@"结果不是有效图片，或超过 25 MB。");return;}
+     NSString *expected=job[@"format"];
+     if([expected isEqualToString:@"gif"]&&!WGIIsGif(data)){WGIReleaseChat(to,@"格式错误",@"选择了 GIF，但服务端返回的不是 GIF；已阻止发送静态替代图。");return;}
+     if([expected isEqualToString:@"transparent"]&&![WGIImageExtension(data) isEqualToString:@"png"]){WGIReleaseChat(to,@"格式错误",@"选择了透明底 PNG，但服务端返回的不是 PNG；已阻止发送。");return;}
+@@ -1377,7 +1524,7 @@
+         BOOL host=[bundle isEqualToString:@"com.tencent.xin"];
+ 
+         if(!host){(void)0;return;}
+-        [[NSUserDefaults standardUserDefaults] registerDefaults:@{kEnabled:@NO,kBaseURL:@"",kModel:@"gpt-image-2.6",kPrefix:@"/生图",kSize:@"1024x1024",kResolution:@"1K",kQuality:@"auto",kOutputFormat:@"gif"}];
++        [[NSUserDefaults standardUserDefaults] registerDefaults:@{kEnabled:@NO,kBaseURL:@"",kModel:@"gpt-image-2.6",kPrefix:@"/生图",kSize:@"1024x1024",kResolution:@"1K",kQuality:@"auto",kOutputFormat:@"gif",kAPIMode:@"auto"}];
+         gActiveChats=[NSMutableSet set];
+ 
+         dispatch_after(dispatch_time(DISPATCH_TIME_NOW,2*NSEC_PER_SEC),dispatch_get_main_queue(),^{(void)0;WGIInstallRetry(0);});

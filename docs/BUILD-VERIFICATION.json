@@ -1,0 +1,83 @@
+{
+  "status": "PASS_STATIC_ONLY",
+  "product": "WeChatGIF-0.4.14-api-modes.dylib",
+  "architecture": "arm64e",
+  "cpu_subtype": "0x80000002",
+  "minimum_ios": "15.0",
+  "sdk_metadata_version": "16.4",
+  "bytes": 213232,
+  "dylib_sha256": "a26a89a999a05a6d03dce092e12ff13f77c83e3544f3eeb5fba9822d47b9302b",
+  "install_name": "@rpath/WeChatGIF-0.4.14-api-modes.dylib",
+  "dependencies": [
+    "/usr/lib/libSystem.B.dylib",
+    "/usr/lib/libobjc.A.dylib",
+    "/System/Library/Frameworks/Foundation.framework/Foundation",
+    "/System/Library/Frameworks/UIKit.framework/UIKit",
+    "/System/Library/Frameworks/Security.framework/Security",
+    "/System/Library/Frameworks/ImageIO.framework/ImageIO",
+    "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics",
+    "/System/Library/Frameworks/QuartzCore.framework/QuartzCore"
+  ],
+  "binding_count": 134,
+  "authenticated_object_relocations": 546,
+  "authenticated_symbol_stub_entries": null,
+  "chained_pointer_formats": [
+    12
+  ],
+  "pac_instructions": {
+    "signed_lr": true,
+    "authenticated_call": true,
+    "authenticated_return": true
+  },
+  "binary_redaction": {
+    "vendor_literals_found": [],
+    "credential_patterns_found": [],
+    "checks": [
+      "<redacted-vendor>",
+      "<redacted-vendor>",
+      "sk-proj-",
+      "sk-live-",
+      "sk-ant-",
+      "aiza",
+      "hf_",
+      "eyJhbGciOi"
+    ]
+  },
+  "binary_markers": {
+    "model_picker_class": true,
+    "fetch_models": true,
+    "settings_row_title": true,
+    "default_model_kept": true,
+    "keychain_label_kept": true,
+    "bearer_header_name_kept": true
+  },
+  "entitlements": null,
+  "source_unchanged": true,
+  "device_tested": false,
+  "installed_or_injected": false,
+  "source_sha256_r2": "0f5243a0277fb9fb7c3e11503bb71e319d8b6c52209caf439b027f6678975a31",
+  "scope": "offline compile/link/ad-hoc sign and static verification; no device execution, install, injection, network or model API calls",
+  "compile_warnings": {
+    "count": 0,
+    "note": "clean compile with pinned Clang 21.1.2"
+  },
+  "signature": {
+    "type": "ad-hoc",
+    "page_hashes_match": true,
+    "entitlements": null
+  },
+  "sdk_directory": "<iPhoneOS 16.5 path, metadata version 16.4>",
+  "toolchain_sha256": {
+    "clang": "e206e6bd81f957664678af7723aac27bac595507dda5f90d369188d56b2bf70d",
+    "ld64": "203bec7480c9f5bd0409acbfe18828d4e45a5f9fd702d1efeb4ac027dd7d85cf",
+    "macho_helper": "f911be159794845d78e504e7017752dd125f31f62b97a2bfddabf3f623aac0f2",
+    "sdk_stubs_helper": "d55087ff417e9c6b63f449fb9b910710ab883a456c5efb5135df22a8cc945949"
+  },
+  "source_sha256": "0f5243a0277fb9fb7c3e11503bb71e319d8b6c52209caf439b027f6678975a31",
+  "version": "0.4.14-api-modes",
+  "historical_r2_sha256": "5a61b40fb97129ba9d8037c40f49e895f994e0e85bdd40127e02876a070b8df6",
+  "notes": [
+    "Local compile-time type fix (id->NSDictionary*) only; behavior unchanged.",
+    "Static PASS is not device load, Hook correctness, or API end-to-end validation."
+  ]
+}

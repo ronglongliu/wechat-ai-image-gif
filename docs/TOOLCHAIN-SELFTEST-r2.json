@@ -1,0 +1,957 @@
+{
+  "status": "PASS_STATIC_ONLY",
+  "file": "/tmp/wgi-0414-nvuef90w/WeChatGIF-0.4.14-toolchain-baseline.dylib",
+  "sha256": "87ba8b9d152c4a2277f6f4a9c04442e3bf3fba08a773dd7cba05bbeb5227d43e",
+  "bytes": 196432,
+  "install_name": "@rpath/WeChatGIF-0.4.14-toolchain-baseline.dylib",
+  "dependencies": [
+    "/usr/lib/libSystem.B.dylib",
+    "/usr/lib/libobjc.A.dylib",
+    "/System/Library/Frameworks/Foundation.framework/Foundation",
+    "/System/Library/Frameworks/UIKit.framework/UIKit",
+    "/System/Library/Frameworks/Security.framework/Security",
+    "/System/Library/Frameworks/ImageIO.framework/ImageIO",
+    "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics",
+    "/System/Library/Frameworks/QuartzCore.framework/QuartzCore"
+  ],
+  "binding_count": 133,
+  "pointer_formats": [
+    12
+  ],
+  "object_auth_relocations": 507,
+  "pac_global_evidence": {
+    "signed_lr": true,
+    "authenticated_call": true,
+    "authenticated_return": true
+  },
+  "signature": {
+    "offset": 189264,
+    "size": 7168,
+    "blobs": [
+      {
+        "slot": "0x0",
+        "magic": "0xfade0c02",
+        "size": 1681
+      },
+      {
+        "slot": "0x2",
+        "magic": "0xfade0c01",
+        "size": 12
+      },
+      {
+        "slot": "0x10000",
+        "magic": "0xfade0b01",
+        "size": 8
+      }
+    ],
+    "directories": [
+      {
+        "slot": "0x0",
+        "version": "0x20400",
+        "flags": "0x2",
+        "identifier": "com.minis.wechatgif.0414",
+        "platform": 0,
+        "algorithm": "sha256",
+        "hash_type": 2,
+        "hash_size": 32,
+        "cdhash": "991035a263253aa9743ac5f688e331baaae6d308",
+        "page_size": 4096,
+        "code_limit": 189264,
+        "code_slots": 47,
+        "special_slots": 2,
+        "page_hashes_match": true
+      }
+    ]
+  },
+  "sdk_tbd_sha256": {
+    "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation.tbd": "4200a40d9d1b0c08e9ca048b850b032ad8bce552c193d054c14e0631caffc536",
+    "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics.tbd": "1b373373c00d58dc7b5ed3353496031b78ff67b5c52dbcd0a256707dc677f90a",
+    "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd": "05b79f746b5ba93929dbdbeb8526c98887f9de3f283621f19cab262ed124da66",
+    "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/ImageIO.framework/ImageIO.tbd": "2e0650fedd0858c8c09af2aeb98bf3939c155a328ef80975c61862df173ced01",
+    "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/QuartzCore.framework/QuartzCore.tbd": "6314044fcebd8b312858026a9a5e17f9c2634303bb7c2eeec03565292d2a21cd",
+    "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Security.framework/Security.tbd": "2e1240fa46c24afc24002c82e9acf5a9ebef950c55febd80acf2e6d5f29f55f5",
+    "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd": "20b87d6f5aa39029f1b176b90cb3101af56d4a231fd78bfbfb3059855db031ab",
+    "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libSystem.B.tbd": "1ab02266a39491a8bd5a91ba36d5c8c8c6ac6efb92099e1091a1fd2370fc53e3",
+    "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd": "fac08e4c47fe8500b8cdf15205819c3f73166d71350a1fc0fe1741d01f6500da"
+  },
+  "device_tested": false,
+  "installed_or_injected": false,
+  "source": "/var/minis/workspace/wechat-ai-image-gif-20261201/src/WeChatGIF-0.4.13-models-r2.m",
+  "source_sha256": "ba527ce402a44f02747f87f92274dc00f09ec2d6792a6ebcb89afd232cea6dd7",
+  "inventory": {
+    "tool_sha256": {
+      "/tmp/wechatgif-build-b1abc652d52e04d3/compiler-root/usr/lib/llvm21/bin/clang-21": "e206e6bd81f957664678af7723aac27bac595507dda5f90d369188d56b2bf70d",
+      "/var/minis/shared/iostoolchain/bin/ld64": "203bec7480c9f5bd0409acbfe18828d4e45a5f9fd702d1efeb4ac027dd7d85cf",
+      "/tmp/rr-ios16-prefs-fix-toolchain/macho.py": "f911be159794845d78e504e7017752dd125f31f62b97a2bfddabf3f623aac0f2",
+      "/tmp/rr-ios16-prefs-fix-toolchain/sdk_stubs.py": "d55087ff417e9c6b63f449fb9b910710ab883a456c5efb5135df22a8cc945949",
+      "/tmp/apple-codesign-0.29.0-aarch64-unknown-linux-musl/rcodesign": "79e9d9a5e36df464f42d23da5ccb97f041b0ad3207e57c9dc0053198193441f5"
+    },
+    "sdk": "/tmp/sdks/iPhoneOS16.5.sdk",
+    "sdk_version": "16.4",
+    "minimum_ios": "15.0",
+    "yaml": "6.0.2"
+  },
+  "compile_command": [
+    "/tmp/wechatgif-build-b1abc652d52e04d3/compiler-root/usr/lib/llvm21/bin/clang-21",
+    "-target",
+    "arm64e-apple-ios15.0",
+    "-resource-dir",
+    "/tmp/wechatgif-build-b1abc652d52e04d3/compiler-root/usr/lib/llvm21/lib/clang/21",
+    "-isysroot",
+    "/tmp/sdks/iPhoneOS16.5.sdk",
+    "-O1",
+    "-fPIC",
+    "-fobjc-arc",
+    "-fblocks",
+    "-fvisibility=hidden",
+    "-fno-optimize-sibling-calls",
+    "-Werror=implicit-function-declaration",
+    "-Werror=unguarded-availability",
+    "-fptrauth-calls",
+    "-fptrauth-returns",
+    "-fptrauth-intrinsics",
+    "-fno-ptrauth-init-fini",
+    "-c",
+    "/var/minis/workspace/wechat-ai-image-gif-20261201/src/WeChatGIF-0.4.13-models-r2.m",
+    "-o",
+    "/tmp/wgi-0414-nvuef90w/source.o"
+  ],
+  "link_command": [
+    "/tmp/wgi-0414-nvuef90w/ld64",
+    "-Z",
+    "-arch",
+    "arm64e",
+    "-dylib",
+    "-platform_version",
+    "ios",
+    "15.0",
+    "16.4",
+    "-fixup_chains",
+    "-undefined",
+    "error",
+    "-fatal_warnings",
+    "-no_adhoc_codesign",
+    "-install_name",
+    "@rpath/WeChatGIF-0.4.14-toolchain-baseline.dylib",
+    "-o",
+    "/tmp/wgi-0414-nvuef90w/WeChatGIF-0.4.14-toolchain-baseline.dylib",
+    "/tmp/wgi-0414-nvuef90w/source.o",
+    "-needed_library",
+    "/tmp/wgi-0414-nvuef90w/sdk-0.link-only-stub",
+    "-needed_library",
+    "/tmp/wgi-0414-nvuef90w/sdk-1.link-only-stub",
+    "-needed_library",
+    "/tmp/wgi-0414-nvuef90w/sdk-2.link-only-stub",
+    "-needed_library",
+    "/tmp/wgi-0414-nvuef90w/sdk-3.link-only-stub",
+    "-needed_library",
+    "/tmp/wgi-0414-nvuef90w/sdk-4.link-only-stub",
+    "-needed_library",
+    "/tmp/wgi-0414-nvuef90w/sdk-5.link-only-stub",
+    "-needed_library",
+    "/tmp/wgi-0414-nvuef90w/sdk-6.link-only-stub",
+    "-needed_library",
+    "/tmp/wgi-0414-nvuef90w/sdk-7.link-only-stub"
+  ],
+  "sdk_bindings": {
+    "_CFRelease": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation.tbd",
+      "export_flags": 0
+    },
+    "_CGImageRelease": {
+      "load": "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics",
+      "provider": "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics.tbd",
+      "export_flags": 0
+    },
+    "_CGImageSourceCopyPropertiesAtIndex": {
+      "load": "/System/Library/Frameworks/ImageIO.framework/ImageIO",
+      "provider": "/System/Library/Frameworks/ImageIO.framework/ImageIO",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/ImageIO.framework/ImageIO.tbd",
+      "export_flags": 0
+    },
+    "_CGImageSourceCreateImageAtIndex": {
+      "load": "/System/Library/Frameworks/ImageIO.framework/ImageIO",
+      "provider": "/System/Library/Frameworks/ImageIO.framework/ImageIO",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/ImageIO.framework/ImageIO.tbd",
+      "export_flags": 0
+    },
+    "_CGImageSourceCreateWithData": {
+      "load": "/System/Library/Frameworks/ImageIO.framework/ImageIO",
+      "provider": "/System/Library/Frameworks/ImageIO.framework/ImageIO",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/ImageIO.framework/ImageIO.tbd",
+      "export_flags": 0
+    },
+    "_CGImageSourceGetCount": {
+      "load": "/System/Library/Frameworks/ImageIO.framework/ImageIO",
+      "provider": "/System/Library/Frameworks/ImageIO.framework/ImageIO",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/ImageIO.framework/ImageIO.tbd",
+      "export_flags": 0
+    },
+    "_NSClassFromString": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd",
+      "export_flags": 0
+    },
+    "_NSFontAttributeName": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIFoundation.framework/UIFoundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "_NSSearchPathForDirectoriesInDomains": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd",
+      "export_flags": 0
+    },
+    "_NSSelectorFromString": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd",
+      "export_flags": 0
+    },
+    "_NSTemporaryDirectory": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd",
+      "export_flags": 0
+    },
+    "_NSURLIsExcludedFromBackupKey": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSArray": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSBundle": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSCharacterSet": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSDate": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSDictionary": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSError": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSFileManager": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSHTTPURLResponse": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSJSONSerialization": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSMutableArray": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSMutableData": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSMutableDictionary": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSMutableOrderedSet": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSMutableSet": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSMutableURLRequest": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSNotificationCenter": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSNull": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSNumber": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSObject": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSOperationQueue": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSRegularExpression": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSString": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSURL": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSURLComponents": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSURLQueryItem": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSURLSession": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSURLSessionConfiguration": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSUUID": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Foundation.framework/Foundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_NSUserDefaults": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_UIAlertAction": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_UIAlertController": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_UIApplication": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_UIBarButtonItem": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_UIColor": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_UIFont": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIFoundation.framework/UIFoundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_UIImage": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_UILabel": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_UINavigationController": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_UISearchController": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_UISwitch": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_UITabBarController": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_UITableView": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_UITableViewCell": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_UITableViewController": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_UIView": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_UIViewController": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_UIWindow": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_CLASS_$_UIWindowScene": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_EHTYPE_$_NSException": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_METACLASS_$_NSObject": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_METACLASS_$_UITableViewController": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "_OBJC_METACLASS_$_UIViewController": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "_UITableViewAutomaticDimension": {
+      "load": "/System/Library/Frameworks/UIKit.framework/UIKit",
+      "provider": "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/UIKit.framework/UIKit.tbd",
+      "export_flags": 0
+    },
+    "__NSConcreteGlobalBlock": {
+      "load": "/usr/lib/libSystem.B.dylib",
+      "provider": "/usr/lib/system/libsystem_blocks.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libSystem.B.tbd",
+      "export_flags": 0
+    },
+    "__NSConcreteStackBlock": {
+      "load": "/usr/lib/libSystem.B.dylib",
+      "provider": "/usr/lib/system/libsystem_blocks.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libSystem.B.tbd",
+      "export_flags": 0
+    },
+    "__Unwind_Resume": {
+      "load": "/usr/lib/libSystem.B.dylib",
+      "provider": "/usr/lib/system/libunwind.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libSystem.B.tbd",
+      "export_flags": 0
+    },
+    "___CFConstantStringClassReference": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation.tbd",
+      "export_flags": 0
+    },
+    "___NSArray0__": {
+      "load": "/System/Library/Frameworks/Foundation.framework/Foundation",
+      "provider": "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation.tbd",
+      "export_flags": 0
+    },
+    "___objc_personality_v0": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "___stack_chk_fail": {
+      "load": "/usr/lib/libSystem.B.dylib",
+      "provider": "/usr/lib/system/libsystem_c.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libSystem.B.tbd",
+      "export_flags": 0
+    },
+    "___stack_chk_guard": {
+      "load": "/usr/lib/libSystem.B.dylib",
+      "provider": "/usr/lib/system/libsystem_c.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libSystem.B.tbd",
+      "export_flags": 0
+    },
+    "__dispatch_main_q": {
+      "load": "/usr/lib/libSystem.B.dylib",
+      "provider": "/usr/lib/system/libdispatch.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libSystem.B.tbd",
+      "export_flags": 0
+    },
+    "__objc_empty_cache": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_class_addMethod": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_class_copyMethodList": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_class_getInstanceMethod": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_class_getInstanceVariable": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_class_getSuperclass": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_class_replaceMethod": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_dispatch_after": {
+      "load": "/usr/lib/libSystem.B.dylib",
+      "provider": "/usr/lib/system/libdispatch.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libSystem.B.tbd",
+      "export_flags": 0
+    },
+    "_dispatch_async": {
+      "load": "/usr/lib/libSystem.B.dylib",
+      "provider": "/usr/lib/system/libdispatch.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libSystem.B.tbd",
+      "export_flags": 0
+    },
+    "_dispatch_get_global_queue": {
+      "load": "/usr/lib/libSystem.B.dylib",
+      "provider": "/usr/lib/system/libdispatch.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libSystem.B.tbd",
+      "export_flags": 0
+    },
+    "_dispatch_once": {
+      "load": "/usr/lib/libSystem.B.dylib",
+      "provider": "/usr/lib/system/libdispatch.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libSystem.B.tbd",
+      "export_flags": 0
+    },
+    "_dispatch_time": {
+      "load": "/usr/lib/libSystem.B.dylib",
+      "provider": "/usr/lib/system/libdispatch.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libSystem.B.tbd",
+      "export_flags": 0
+    },
+    "_dlopen": {
+      "load": "/usr/lib/libSystem.B.dylib",
+      "provider": "/usr/lib/system/libdyld.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libSystem.B.tbd",
+      "export_flags": 0
+    },
+    "_dlsym": {
+      "load": "/usr/lib/libSystem.B.dylib",
+      "provider": "/usr/lib/system/libdyld.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libSystem.B.tbd",
+      "export_flags": 0
+    },
+    "_free": {
+      "load": "/usr/lib/libSystem.B.dylib",
+      "provider": "/usr/lib/system/libsystem_malloc.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libSystem.B.tbd",
+      "export_flags": 0
+    },
+    "_kCGImagePropertyGIFDelayTime": {
+      "load": "/System/Library/Frameworks/ImageIO.framework/ImageIO",
+      "provider": "/System/Library/Frameworks/ImageIO.framework/ImageIO",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/ImageIO.framework/ImageIO.tbd",
+      "export_flags": 0
+    },
+    "_kCGImagePropertyGIFDictionary": {
+      "load": "/System/Library/Frameworks/ImageIO.framework/ImageIO",
+      "provider": "/System/Library/Frameworks/ImageIO.framework/ImageIO",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/ImageIO.framework/ImageIO.tbd",
+      "export_flags": 0
+    },
+    "_kCGImagePropertyGIFUnclampedDelayTime": {
+      "load": "/System/Library/Frameworks/ImageIO.framework/ImageIO",
+      "provider": "/System/Library/Frameworks/ImageIO.framework/ImageIO",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/ImageIO.framework/ImageIO.tbd",
+      "export_flags": 0
+    },
+    "_kSecAttrAccessible": {
+      "load": "/System/Library/Frameworks/Security.framework/Security",
+      "provider": "/System/Library/Frameworks/Security.framework/Security",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Security.framework/Security.tbd",
+      "export_flags": 0
+    },
+    "_kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly": {
+      "load": "/System/Library/Frameworks/Security.framework/Security",
+      "provider": "/System/Library/Frameworks/Security.framework/Security",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Security.framework/Security.tbd",
+      "export_flags": 0
+    },
+    "_kSecAttrAccount": {
+      "load": "/System/Library/Frameworks/Security.framework/Security",
+      "provider": "/System/Library/Frameworks/Security.framework/Security",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Security.framework/Security.tbd",
+      "export_flags": 0
+    },
+    "_kSecAttrService": {
+      "load": "/System/Library/Frameworks/Security.framework/Security",
+      "provider": "/System/Library/Frameworks/Security.framework/Security",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Security.framework/Security.tbd",
+      "export_flags": 0
+    },
+    "_kSecClass": {
+      "load": "/System/Library/Frameworks/Security.framework/Security",
+      "provider": "/System/Library/Frameworks/Security.framework/Security",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Security.framework/Security.tbd",
+      "export_flags": 0
+    },
+    "_kSecClassGenericPassword": {
+      "load": "/System/Library/Frameworks/Security.framework/Security",
+      "provider": "/System/Library/Frameworks/Security.framework/Security",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Security.framework/Security.tbd",
+      "export_flags": 0
+    },
+    "_kSecMatchLimit": {
+      "load": "/System/Library/Frameworks/Security.framework/Security",
+      "provider": "/System/Library/Frameworks/Security.framework/Security",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Security.framework/Security.tbd",
+      "export_flags": 0
+    },
+    "_kSecMatchLimitOne": {
+      "load": "/System/Library/Frameworks/Security.framework/Security",
+      "provider": "/System/Library/Frameworks/Security.framework/Security",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Security.framework/Security.tbd",
+      "export_flags": 0
+    },
+    "_kSecReturnData": {
+      "load": "/System/Library/Frameworks/Security.framework/Security",
+      "provider": "/System/Library/Frameworks/Security.framework/Security",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Security.framework/Security.tbd",
+      "export_flags": 0
+    },
+    "_kSecValueData": {
+      "load": "/System/Library/Frameworks/Security.framework/Security",
+      "provider": "/System/Library/Frameworks/Security.framework/Security",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/Security.framework/Security.tbd",
+      "export_flags": 0
+    },
+    "_method_getImplementation": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_method_getName": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_method_getTypeEncoding": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_method_setImplementation": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_alloc": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_alloc_init": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_autoreleasePoolPop": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_autoreleasePoolPush": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_autoreleaseReturnValue": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_begin_catch": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_copyWeak": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_destroyWeak": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_end_catch": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_enumerationMutation": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_getAssociatedObject": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_initWeak": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_loadWeakRetained": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_msgSend": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_msgSendSuper2": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_release": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_retain": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_retainAutorelease": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_retainAutoreleasedReturnValue": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_setAssociatedObject": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_setProperty_nonatomic_copy": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_storeStrong": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_sync_enter": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_sync_exit": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_objc_unsafeClaimAutoreleasedReturnValue": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_object_getClass": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    },
+    "_object_getIvar": {
+      "load": "/usr/lib/libobjc.A.dylib",
+      "provider": "/usr/lib/libobjc.A.dylib",
+      "tbd": "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd",
+      "export_flags": 0
+    }
+  },
+  "draft_not_original_r2_recipe": true
+}
