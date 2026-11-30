@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = (ROOT / "src/WeChatGIF-0.4.14-api-modes.m").read_text()
+SOURCE = (ROOT / "src/WeChatGIF-0.4.15-gif-frames.m").read_text()
 
 
 def standard_url(base: str) -> str | None:
@@ -103,8 +103,8 @@ class ModeAndRequestContracts(unittest.TestCase):
         self.assertIn('WGIGetString(kAPIMode,@"auto")', SOURCE)
         self.assertIn('kAPIMode:@"auto"', SOURCE)
         self.assertIn('kKeyAccount = @"api-key"', SOURCE)
-        self.assertIn('static const NSInteger rows[]={0,2,3,4,5,11,6,7,8,9,10};', SOURCE)
-        self.assertIn('return section==0?11:3;', SOURCE)
+        self.assertIn('static const NSInteger rows[]={0,2,3,4,5,12,6,7,8,9,10,11};', SOURCE)
+        self.assertIn('return section==0?12:3;', SOURCE)
         self.assertIn('case 4:[self presentOptions:', SOURCE)
         self.assertIn('@"value":@"auto"', SOURCE)
         self.assertIn('@"value":@"tasks"', SOURCE)
@@ -225,6 +225,49 @@ class ImageAndPreservationContracts(unittest.TestCase):
         self.assertIn('WGIHandleCommandTo(text,peer);', SOURCE)
         self.assertIn('if(![to isKindOfClass:NSString.class]||!to.length)', SOURCE)
         self.assertIn('@synchronized(gActiveChats)', SOURCE)
+
+
+class GIFFrameContracts(unittest.TestCase):
+    """frame_count is documented as 2-16 for gpt-image-2.6 / -flare / -sunburst."""
+
+    def valid(self, value: str) -> bool:
+        if not value or len(value) > 3 or not value.isdigit():
+            return False
+        return 2 <= int(value) <= 16
+
+    def test_range_guard_matches_documented_bounds(self):
+        self.assertTrue(self.valid("2"))
+        self.assertTrue(self.valid("16"))
+        self.assertTrue(self.valid("9"))
+        for bad in ("", "1", "17", "0", "abc", "9.0", "-3", " 9", "999"):
+            self.assertFalse(self.valid(bad), bad)
+        guard = source_function('static BOOL WGIValidFrameCount(', 'static NSNumber *WGIFrameCountValue(')
+        self.assertIn('n>=2&&n<=16', guard)
+        self.assertIn("c<'0'||c>'9'", guard)
+
+    def test_frames_sent_only_for_gif_and_only_when_set(self):
+        snapshot = source_function('static NSDictionary *WGISnapshotJob(', 'static NSMutableSet *gActiveChats;')
+        self.assertIn('NSString *frameText=WGIGetGIFFrames(); NSNumber *frameCount=nil;', snapshot)
+        self.assertIn('if([format isEqualToString:@"gif"]&&frameText.length)', snapshot)
+        self.assertIn('if(!frameCount){if(why)*why=@"GIF 帧数须为 2–16 之间的整数。";return nil;}', snapshot)
+        self.assertIn('if([format isEqualToString:@"gif"]){tasksBody[@"output_format"]=@"gif";if(frameCount)tasksBody[@"frame_count"]=frameCount;}', snapshot)
+        self.assertIn('if([format isEqualToString:@"gif"]){standardBody[@"output_format"]=@"gif";if(frameCount)standardBody[@"frame_count"]=frameCount;}', snapshot)
+        # Default (empty) must not add the field, preserving old behaviour.
+        self.assertIn('static NSString *WGIGetGIFFrames(void) { return WGIGetString(kGIFFrames,@""); }', SOURCE)
+        self.assertIn('kGIFFrames:@""', SOURCE)
+
+    def test_gif_models_cover_the_26_family(self):
+        self.assertIn('@"gpt-image-2.6",@"gpt-image-2.6-flare",@"gpt-image-2.6-sunburst"', SOURCE)
+        self.assertIn('!WGIModelSupportsGIF(model)', SOURCE)
+
+    def test_settings_rows_expose_frames(self):
+        self.assertIn('static const NSInteger rows[]={0,2,3,4,5,12,6,7,8,9,10,11};', SOURCE)
+        self.assertIn('return section==0?12:3;', SOURCE)
+        self.assertIn('@"GIF 帧数（2–16）"', SOURCE)
+        self.assertIn('case 11:[self chooseFrames];break;case 12:[self chooseModelFromAPI];break;', SOURCE)
+        self.assertIn('- (void)chooseFrames {', SOURCE)
+        self.assertIn('- (void)editCustomFrames {', SOURCE)
+        self.assertIn('setObject:@"" forKey:kGIFFrames', SOURCE)
 
 
 if __name__ == "__main__":

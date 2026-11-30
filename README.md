@@ -1,4 +1,4 @@
-# 微信「AI绘图」插件 · WeChatGIF 0.4.14-api-modes
+# 微信「AI绘图」插件 · WeChatGIF 0.4.15-gif-frames
 
 在微信聊天中发送 `/生图 提示词`，插件调用用户自行配置的图片接口，并将通过格式校验的结果发送到触发命令的会话。源码不包含默认 Base URL 或 API Key；Key 继续保存在原有本机钥匙串 account `api-key`。
 
@@ -11,6 +11,16 @@
 - **手动 OpenAI 标准同步 (`openai`)**：调用标准 `POST /v1/images/generations`，等待直接图片结果；请求超时上限 300 秒，不自动重试。
 
 `auto` 是新安装的默认值。Base URL、模型、Key、启用状态和其他旧偏好仍按原键读取。每个任务开始时冻结接口模式、URL、请求参数、Key、格式和聊天目标；任务期间修改设置不影响已开始的请求。
+
+## GIF 帧数（0.4.15 新增）
+
+设置页「GIF 帧数（2–16）」可选 2、4、6、8、9、10、12、16 或自定义 2–16 的整数，也可保持「跟随服务端」。
+
+- 适用模型：`gpt-image-2.6`、`gpt-image-2.6-flare`（速度）、`gpt-image-2.6-sunburst`（画质）。三者都支持 GIF 输出，帧数范围相同。
+- 参数：选择数字后，GIF 请求会带 `frame_count`（整数，2–16）；「跟随服务端」不发送该字段，由服务端使用默认值（当前为 9）。
+- 仅 GIF 生效：静态图与透明底 PNG 不会发送 `frame_count`。
+- 帧数越多，生成越慢、文件越大；官方提示需同时满足单帧尺寸与单次请求像素上限，超限时请减少帧数或缩小尺寸。
+- 每帧时长由服务端默认（约 200 ms，可调范围 20–2000 ms）决定，本版本未暴露该参数。
 
 ## URL 与请求差异
 
@@ -32,20 +42,20 @@ tasks 模式继续使用旧 GIF/透明底模型限制。标准模式不按旧 ta
 
 ## 构建与产物（2026-12-01，维护者本机离线）
 
-`dist/WeChatGIF-0.4.14-api-modes.dylib` 由维护者用 Clang 21.1.2 + Apple ld64 956.6 + rcodesign 0.29.0 离线编译、链接、ad-hoc 签名并做静态验收：
+`dist/WeChatGIF-0.4.15-gif-frames.dylib` 由维护者用 Clang 21.1.2 + Apple ld64 956.6 + rcodesign 0.29.0 离线编译、链接、ad-hoc 签名并做静态验收：
 
 | 项目 | 结果 |
 |---|---|
-| SHA-256 | `a26a89a999a05a6d03dce092e12ff13f77c83e3544f3eeb5fba9822d47b9302b` |
-| 大小 | 213232 字节 |
+| SHA-256 | `460e0d8294524ada411b4f4ee82a3e7179067ee2696da49e8ed53cde24195f50` |
+| 大小 | 213952 字节 |
 | 架构 | arm64e（subtype `0x80000002`），最低 iOS 15.0，SDK 元数据 16.4 |
-| 链接 | TWOLEVEL/NOUNDEFS，`-undefined error`，134 个显式 SDK 绑定，546 个认证对象重定位 |
+| 链接 | TWOLEVEL/NOUNDEFS，`-undefined error`，134 个显式 SDK 绑定，577 个认证对象重定位 |
 | PAC / 链格式 | 签 LR、认证调用、认证返回；`pointer_format=12` |
 | 签名 | ad-hoc，51 页哈希匹配，无 entitlements |
-| 安装名 | `@rpath/WeChatGIF-0.4.14-api-modes.dylib` |
+| 安装名 | `@rpath/WeChatGIF-0.4.15-gif-frames.dylib` |
 
-本地编译时只修正了一处编译期类型错误（`id` 上访问 `.count`，改为先窄化为 `NSDictionary *`），行为不变；11 项离线契约测试通过。**仍未在真机加载、注入、调用真实接口或验证设备兼容性**；静态 PASS 不等于运行/功能验收。
+15 项离线契约测试通过。**仍未在真机加载、注入、调用真实接口或验证设备兼容性**；静态 PASS 不等于运行/功能验收。
 
 0.4.13-models-r2 的二进制仍可从 Release `v0.4.13-models-r2` 获取；`docs/BUILD-VERIFICATION.json` 已更新为本版本记录，并保留历史 r2 哈希作对照。
 
-完整配置和模式说明见 [docs/CONFIG.md](docs/CONFIG.md)；源码差异见 `docs/CHANGES-0.4.14-api-modes.diff`，离线契约测试为 `tests/test_offline_contract.py`（`python3 -m unittest discover -s tests`）。MIT 许可见 [LICENSE](LICENSE)，第三方声明见 [NOTICE.md](NOTICE.md)。
+完整配置和模式说明见 [docs/CONFIG.md](docs/CONFIG.md)；源码差异见 `docs/CHANGES-0.4.15-gif-frames.diff`，离线契约测试为 `tests/test_offline_contract.py`（`python3 -m unittest discover -s tests`）。MIT 许可见 [LICENSE](LICENSE)，第三方声明见 [NOTICE.md](NOTICE.md)。

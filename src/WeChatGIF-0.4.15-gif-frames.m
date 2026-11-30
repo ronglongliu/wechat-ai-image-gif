@@ -21,6 +21,7 @@ static NSString * const kSize = @"com.minis.wechatgif.size";
 static NSString * const kResolution = @"com.minis.wechatgif.resolution";
 static NSString * const kQuality = @"com.minis.wechatgif.quality";
 static NSString * const kOutputFormat = @"com.minis.wechatgif.outputFormat";
+static NSString * const kGIFFrames = @"com.minis.wechatgif.gifFrames";
 static NSString * const kAPIMode = @"com.minis.wechatgif.apiMode";
 static NSString * const kKeyService = @"com.minis.wechatgif";
 static NSString * const kKeyAccount = @"api-key";            // 0.4.11 account: keep intact
@@ -39,6 +40,21 @@ static NSString *WGIGetSize(void) { return WGIGetString(kSize,@"1024x1024"); }
 static NSString *WGIGetResolution(void) { return WGIGetString(kResolution,@"1K"); }
 static NSString *WGIGetQuality(void) { return WGIGetString(kQuality,@"auto"); }
 static NSString *WGIGetOutputFormat(void) { return WGIGetString(kOutputFormat,@"gif"); }
+// GIF frame count: empty means "let the server use its default" (9 on current
+// gpt-image-2.6 models). The documented GIF range is 2-16 frames for
+// gpt-image-2.6, gpt-image-2.6-flare and gpt-image-2.6-sunburst.
+static NSString *WGIGetGIFFrames(void) { return WGIGetString(kGIFFrames,@""); }
+static BOOL WGIValidFrameCount(NSString *s) {
+    if(![s isKindOfClass:NSString.class]||!s.length||s.length>3)return NO;
+    for(NSUInteger i=0;i<s.length;i++){unichar c=[s characterAtIndex:i];if(c<'0'||c>'9')return NO;}
+    NSInteger n=s.integerValue;
+    return n>=2&&n<=16;
+}
+static NSNumber *WGIFrameCountValue(NSString *s) { return WGIValidFrameCount(s)?@(s.integerValue):nil; }
+// GIF is documented for the whole 2.6 family: base, Flare (speed) and Sunburst (quality).
+static BOOL WGIModelSupportsGIF(NSString *model) {
+    return [@[@"gpt-image-2.6",@"gpt-image-2.6-flare",@"gpt-image-2.6-sunburst"] containsObject:model];
+}
 static NSString *WGIGetAPIMode(void) {
     NSString *mode=WGIGetString(kAPIMode,@"auto");
     return [@[@"auto",@"tasks",@"openai"] containsObject:mode] ? mode : @"auto";
@@ -308,16 +324,22 @@ static NSDictionary *WGISnapshotJob(NSString *prompt,NSString *clientID,NSString
     // Legacy tasks request: preserve its historical model/GIF/transparent constraints.
     NSMutableDictionary *tasksBody=[NSMutableDictionary dictionaryWithDictionary:@{@"prompt":prompt, @"client_task_id":clientID, @"model":model, @"size":WGIGetSize(), @"resolution":WGIGetResolution(), @"quality":WGIGetQuality()}];
     NSString *mode=WGIGetAPIMode();
-    if([mode isEqualToString:@"tasks"]&&[format isEqualToString:@"gif"]&&![model isEqualToString:@"gpt-image-2.6"]){if(why)*why=@"GIF 仅支持 gpt-image-2.6；请切换模型或选择静态图。";return nil;}
+    if([mode isEqualToString:@"tasks"]&&[format isEqualToString:@"gif"]&&!WGIModelSupportsGIF(model)){if(why)*why=@"GIF 仅支持 gpt-image-2.6 / -flare / -sunburst；请切换模型或选择静态图。";return nil;}
     if([mode isEqualToString:@"tasks"]&&[format isEqualToString:@"transparent"]&&![@[@"gpt-image-2.5",@"gpt-image-2.6"] containsObject:model]){if(why)*why=@"透明底仅支持 gpt-image-2.5 或 gpt-image-2.6。";return nil;}
-    if([format isEqualToString:@"gif"])tasksBody[@"output_format"]=@"gif";
+    // Empty frame text means "keep the upstream default" (9 on current 2.6 models).
+    NSString *frameText=WGIGetGIFFrames(); NSNumber *frameCount=nil;
+    if([format isEqualToString:@"gif"]&&frameText.length){
+        frameCount=WGIFrameCountValue(frameText);
+        if(!frameCount){if(why)*why=@"GIF 帧数须为 2–16 之间的整数。";return nil;}
+    }
+    if([format isEqualToString:@"gif"]){tasksBody[@"output_format"]=@"gif";if(frameCount)tasksBody[@"frame_count"]=frameCount;}
     else if([format isEqualToString:@"transparent"])tasksBody[@"background"]=@"transparent";
 
     // Standard body deliberately has no task-only fields. GIF is an optional
     // upstream extension; the response is still required to be a real GIF.
     NSMutableDictionary *standardBody=[NSMutableDictionary dictionaryWithDictionary:@{@"prompt":prompt, @"model":model, @"size":WGIGetSize(), @"quality":WGIGetQuality(), @"n":@1}];
     if([format isEqualToString:@"transparent"])standardBody[@"background"]=@"transparent";
-    if([format isEqualToString:@"gif"])standardBody[@"output_format"]=@"gif";
+    if([format isEqualToString:@"gif"]){standardBody[@"output_format"]=@"gif";if(frameCount)standardBody[@"frame_count"]=frameCount;}
 
     NSString *endpoint=[mode isEqualToString:@"openai"]?standardURL.absoluteString:tasksURL.absoluteString;
     NSDictionary *body=[mode isEqualToString:@"openai"]?standardBody:tasksBody;
@@ -533,7 +555,7 @@ static const NSUInteger kWGIModels413MaxBytes = 2 * 1024 * 1024;
 // <<< WGI MODEL PICKER 0.4.13-models-r1 END
 
 static NSInteger WGIManualSettingsRow(NSInteger visible) {
-    static const NSInteger rows[]={0,2,3,4,5,11,6,7,8,9,10};
+    static const NSInteger rows[]={0,2,3,4,5,12,6,7,8,9,10,11};
     return rows[visible];
 }
 @interface WGISettingsController412 : UIViewController <UITableViewDataSource,UITableViewDelegate>
@@ -551,11 +573,11 @@ static NSInteger WGIManualSettingsRow(NSInteger visible) {
 - (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }
 - (void)statusChanged { [self.table reloadData]; }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 2; }
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return section==0?11:3; }
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return section==0?12:3; }
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section { return section==0?@"生成设置（/生图流程保留）":@"密钥与状态"; }
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    if(section!=0)return @"AI绘图 0.4.14 · 三种接口模式；旧 api-key 钥匙串项目沿用。";
-    return @"自动识别先走 tasks；仅遇明确路由不存在/方法不支持时切换一次标准接口。标准接口使用 /v1/images/generations；GIF 是上游可选扩展，仍须返回真 GIF。已开始的任务继续使用提交时的快照。";
+    if(section!=0)return @"AI绘图 0.4.15 · 三种接口模式与可调 GIF 帧数；旧 api-key 钥匙串项目沿用。";
+    return @"自动识别先走 tasks；仅遇明确路由不存在/方法不支持时切换一次标准接口。标准接口使用 /v1/images/generations。GIF 帧数可调范围 2–16（默认跟随服务端，通常 9）；仅对 GIF 生效，须返回真 GIF。已开始的任务继续使用提交时的快照。";
 }
 - (NSString *)valueForRow:(NSInteger)row {
     switch(row) {
@@ -566,7 +588,8 @@ static NSInteger WGIManualSettingsRow(NSInteger visible) {
         case 7:return WGIOptionTitle(WGIModelSizeOptions(),WGIGetSize());
         case 8:return WGIGetResolution();
         case 9:return WGIGetQuality();
-        case 10:return ([WGIGetOutputFormat() isEqualToString:@"gif"]?@"GIF · 9 帧循环":([WGIGetOutputFormat() isEqualToString:@"transparent"]?@"透明底 PNG":@"静态图 · 服务端默认格式"));
+        case 10:return ([WGIGetOutputFormat() isEqualToString:@"gif"]?[NSString stringWithFormat:@"GIF · %@ 帧循环",WGIGetGIFFrames().length?WGIGetGIFFrames():@"9（默认）"]:([WGIGetOutputFormat() isEqualToString:@"transparent"]?@"透明底 PNG":@"静态图 · 服务端默认格式"));
+        case 11:return WGIGetGIFFrames().length?[NSString stringWithFormat:@"%@ 帧",WGIGetGIFFrames()]:@"跟随服务端（9 帧）";
         default:return @"";
     }
 }
@@ -574,7 +597,7 @@ static NSInteger WGIManualSettingsRow(NSInteger visible) {
     NSInteger row=p.section==0?WGIManualSettingsRow(p.row):p.row; UITableViewCell *cell=[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil];
     cell.backgroundColor=UIColor.secondarySystemGroupedBackgroundColor; cell.textLabel.textColor=UIColor.labelColor; cell.detailTextLabel.textColor=UIColor.secondaryLabelColor;
     if (p.section==0) {
-        NSArray *titles=@[@"启用前缀触发",@"",@"手动模型 API Base URL",@"模型 API Key",@"接口接入模式",@"模型",@"触发前缀",@"比例 / 尺寸预设",@"清晰度",@"画质",@"输出格式",@"获取模型并选择"];
+        NSArray *titles=@[@"启用前缀触发",@"",@"手动模型 API Base URL",@"模型 API Key",@"接口接入模式",@"模型",@"触发前缀",@"比例 / 尺寸预设",@"清晰度",@"画质",@"输出格式",@"GIF 帧数（2–16）",@"获取模型并选择"];
         cell.textLabel.text=titles[row]; cell.detailTextLabel.text=[self valueForRow:row];
         if(row==0){UISwitch *sw=[[UISwitch alloc] init];sw.on=WGIIsEnabled();[sw addTarget:self action:@selector(enableChanged:) forControlEvents:UIControlEventValueChanged];cell.accessoryView=sw;cell.selectionStyle=UITableViewCellSelectionStyleNone;}
         else if(row==2||row==3||row==4||row==5||row==6||row==7||row>=8) cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;
@@ -610,6 +633,27 @@ static NSInteger WGIManualSettingsRow(NSInteger visible) {
     [a addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
     UIPopoverPresentationController *pop=a.popoverPresentationController;if(pop){pop.sourceView=self.table;pop.sourceRect=CGRectMake(self.table.bounds.size.width/2,self.table.contentOffset.y+120,1,1);}
     [self presentViewController:a animated:YES completion:nil];
+}
+- (void)chooseFrames {
+    NSString *current=WGIGetGIFFrames();
+    UIAlertController *a=[UIAlertController alertControllerWithTitle:@"GIF 帧数" message:@"可选 2–16 帧；默认跟随服务端（通常 9 帧）。帧数越多，生成越慢、文件越大。仅对 GIF 输出生效。" preferredStyle:UIAlertControllerStyleActionSheet];
+    NSString *autoLabel=current.length?@"跟随服务端默认（9 帧）":@"跟随服务端默认（9 帧） ✓";
+    [a addAction:[UIAlertAction actionWithTitle:autoLabel style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *x){[[NSUserDefaults standardUserDefaults] setObject:@"" forKey:kGIFFrames];[self.table reloadData];}]];
+    for(NSString *v in @[@"2",@"4",@"6",@"8",@"9",@"10",@"12",@"16"]){
+        NSString *label=[NSString stringWithFormat:@"%@ 帧",v];
+        if([v isEqualToString:current])label=[label stringByAppendingString:@" ✓"];
+        [a addAction:[UIAlertAction actionWithTitle:label style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *x){[[NSUserDefaults standardUserDefaults] setObject:v forKey:kGIFFrames];[self.table reloadData];}]];
+    }
+    [a addAction:[UIAlertAction actionWithTitle:@"自定义帧数（2–16）…" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *x){dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(0.2*NSEC_PER_SEC)),dispatch_get_main_queue(),^{[self editCustomFrames];});}]];
+    [a addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
+    UIPopoverPresentationController *pop=a.popoverPresentationController;if(pop){pop.sourceView=self.table;pop.sourceRect=CGRectMake(self.table.bounds.size.width/2,self.table.contentOffset.y+120,1,1);}
+    [self presentViewController:a animated:YES completion:nil];
+}
+- (void)editCustomFrames {
+    UIAlertController *a=[UIAlertController alertControllerWithTitle:@"自定义 GIF 帧数" message:@"请输入 2–16 之间的整数；留空表示跟随服务端默认。" preferredStyle:UIAlertControllerStyleAlert];
+    [a addTextFieldWithConfigurationHandler:^(UITextField *f){f.text=WGIGetGIFFrames();f.clearButtonMode=UITextFieldViewModeWhileEditing;f.keyboardType=UIKeyboardTypeNumberPad;f.placeholder=@"2–16";}];
+    [a addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
+    [a addAction:[UIAlertAction actionWithTitle:@"保存" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *x){NSString *v=[a.textFields.firstObject.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];if(!v.length){[[NSUserDefaults standardUserDefaults] setObject:@"" forKey:kGIFFrames];[self.table reloadData];return;}if(!WGIValidFrameCount(v)){[self showMessage:@"帧数须为 2–16 之间的整数。" title:@"参数无效"];return;}[[NSUserDefaults standardUserDefaults] setObject:v forKey:kGIFFrames];[self.table reloadData];}]];[self presentViewController:a animated:YES completion:nil];
 }
 - (void)editCustomSize {
     UIAlertController *a=[UIAlertController alertControllerWithTitle:@"自定义尺寸" message:@"填写宽x高，例如 1920x1080；也可填 auto。" preferredStyle:UIAlertControllerStyleAlert];
@@ -649,7 +693,7 @@ static NSInteger WGIManualSettingsRow(NSInteger visible) {
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)p {
     [tableView deselectRowAtIndexPath:p animated:YES];
     NSInteger row=p.section==0?WGIManualSettingsRow(p.row):p.row;
-    if(p.section==0){switch(row){case 4:[self presentOptions:@[@{@"title":@"自动识别",@"value":@"auto"},@{@"title":@"手动 tasks 异步",@"value":@"tasks"},@{@"title":@"手动 OpenAI 标准同步",@"value":@"openai"}] title:@"接口接入模式" key:kAPIMode current:WGIGetAPIMode()];break;case 11:[self chooseModelFromAPI];break;case 2:case 3:case 5:case 6:[self editTextRow:row];break;case 7:[self chooseSize];break;case 8:[self presentOptions:@[@{@"title":@"1K",@"value":@"1K"},@{@"title":@"2K",@"value":@"2K"},@{@"title":@"4K",@"value":@"4K"}] title:@"清晰度档" key:kResolution current:WGIGetResolution()];break;case 9:[self presentOptions:@[@{@"title":@"low",@"value":@"low"},@{@"title":@"medium",@"value":@"medium"},@{@"title":@"high",@"value":@"high"},@{@"title":@"auto",@"value":@"auto"}] title:@"画质" key:kQuality current:WGIGetQuality()];break;case 10:[self presentOptions:@[@{@"title":@"静态图 · 服务端默认格式",@"value":@"png"},@{@"title":@"GIF · 9 帧循环",@"value":@"gif"},@{@"title":@"透明底 PNG",@"value":@"transparent"}] title:@"输出格式" key:kOutputFormat current:WGIGetOutputFormat()];break;default:break;}return;}
+    if(p.section==0){switch(row){case 4:[self presentOptions:@[@{@"title":@"自动识别",@"value":@"auto"},@{@"title":@"手动 tasks 异步",@"value":@"tasks"},@{@"title":@"手动 OpenAI 标准同步",@"value":@"openai"}] title:@"接口接入模式" key:kAPIMode current:WGIGetAPIMode()];break;case 11:[self chooseFrames];break;case 12:[self chooseModelFromAPI];break;case 2:case 3:case 5:case 6:[self editTextRow:row];break;case 7:[self chooseSize];break;case 8:[self presentOptions:@[@{@"title":@"1K",@"value":@"1K"},@{@"title":@"2K",@"value":@"2K"},@{@"title":@"4K",@"value":@"4K"}] title:@"清晰度档" key:kResolution current:WGIGetResolution()];break;case 9:[self presentOptions:@[@{@"title":@"low",@"value":@"low"},@{@"title":@"medium",@"value":@"medium"},@{@"title":@"high",@"value":@"high"},@{@"title":@"auto",@"value":@"auto"}] title:@"画质" key:kQuality current:WGIGetQuality()];break;case 10:[self presentOptions:@[@{@"title":@"静态图 · 服务端默认格式",@"value":@"png"},@{@"title":@"GIF · 动图循环",@"value":@"gif"},@{@"title":@"透明底 PNG",@"value":@"transparent"}] title:@"输出格式" key:kOutputFormat current:WGIGetOutputFormat()];break;default:break;}return;}
     if(p.row==0)[self checkBalance];else if(p.row==1)[self clearKeyForAccount:kKeyAccount title:@"清除模型 API Key？"];;
 }
 @end
@@ -1525,7 +1569,7 @@ __attribute__((constructor)) static void WGIInit(void){
         BOOL host=[bundle isEqualToString:@"com.tencent.xin"];
 
         if(!host){(void)0;return;}
-        [[NSUserDefaults standardUserDefaults] registerDefaults:@{kEnabled:@NO,kBaseURL:@"",kModel:@"gpt-image-2.6",kPrefix:@"/生图",kSize:@"1024x1024",kResolution:@"1K",kQuality:@"auto",kOutputFormat:@"gif",kAPIMode:@"auto"}];
+        [[NSUserDefaults standardUserDefaults] registerDefaults:@{kEnabled:@NO,kBaseURL:@"",kModel:@"gpt-image-2.6",kPrefix:@"/生图",kSize:@"1024x1024",kResolution:@"1K",kQuality:@"auto",kOutputFormat:@"gif",kAPIMode:@"auto",kGIFFrames:@""}];
         gActiveChats=[NSMutableSet set];
 
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW,2*NSEC_PER_SEC),dispatch_get_main_queue(),^{(void)0;WGIInstallRetry(0);});
