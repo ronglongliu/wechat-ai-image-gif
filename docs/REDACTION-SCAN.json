@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "generated_utc": "2026-11-30T07:12:18.857396+00:00",
+  "inputs": {
+    "original": {
+      "path": "/workspace/inbox/WeChatGIF-0.4.13-models-r1-SOURCE.m",
+      "bytes": 86533,
+      "sha256": "780bbb6f10cff30a15ec516e0e5509063fed8031d1ad51d7f12809e1fe029ef2",
+      "scan": {
+        "vendor_host_or_brand": {
+          "count": 3,
+          "line_numbers": [
+            33,
+            595,
+            1380
+          ]
+        },
+        "vendor_full_url": {
+          "count": 3,
+          "line_numbers": [
+            33,
+            595,
+            1380
+          ]
+        },
+        "api_key_prefix": {
+          "count": 0,
+          "line_numbers": []
+        },
+        "jwt_like": {
+          "count": 0,
+          "line_numbers": []
+        },
+        "literal_bearer_value": {
+          "count": 0,
+          "line_numbers": []
+        },
+        "secret_assignment_literal": {
+          "count": 0,
+          "line_numbers": []
+        }
+      }
+    },
+    "modified": {
+      "path": "/workspace/wechat-gif-models-r2/WeChatGIF-0.4.13-models-r2.m",
+      "bytes": 86504,
+      "sha256": "ba527ce402a44f02747f87f92274dc00f09ec2d6792a6ebcb89afd232cea6dd7",
+      "scan": {
+        "vendor_host_or_brand": {
+          "count": 0,
+          "line_numbers": []
+        },
+        "vendor_full_url": {
+          "count": 0,
+          "line_numbers": []
+        },
+        "api_key_prefix": {
+          "count": 0,
+          "line_numbers": []
+        },
+        "jwt_like": {
+          "count": 0,
+          "line_numbers": []
+        },
+        "literal_bearer_value": {
+          "count": 0,
+          "line_numbers": []
+        },
+        "secret_assignment_literal": {
+          "count": 0,
+          "line_numbers": []
+        }
+      }
+    }
+  },
+  "rules": {
+    "vendor_host_or_brand": "case-insensitive <redacted-vendor-host> or <redacted-vendor-brand>",
+    "vendor_full_url": "case-insensitive exact default vendor URL",
+    "credential_patterns": "common API key prefixes, JWT-like values, literal Bearer values, and long literal secret assignments"
+  },
+  "allowed_hits": {
+    "https_protocol_runtime": {
+      "count": 3,
+      "classification": "allowed protocol validation/runtime URL handling"
+    },
+    "keychain_api_names": {
+      "count": 8,
+      "classification": "allowed API/lookup labels; no credential value"
+    },
+    "bearer_header_construction": {
+      "count": 4,
+      "classification": "allowed header name/runtime concatenation; no literal token"
+    },
+    "runtime_user_base_flow": {
+      "count": 16,
+      "classification": "allowed user-configured URL flow"
+    }
+  },
+  "semantic_checks": {
+    "default_fallback_empty": true,
+    "register_default_base_empty": true,
+    "settings_unset_label": true,
+    "https_scheme_validation_retained": true,
+    "redirect_rejected": true,
+    "keychain_service_label_retained": true,
+    "keychain_account_label_retained": true,
+    "bearer_runtime_concat_retained": true,
+    "models_capability_retained": true,
+    "source_has_no_vendor": true
+  },
+  "reverse_diff": {
+    "check_exit": 0,
+    "apply_exit": 0,
+    "byte_match": true,
+    "restored_sha256": "780bbb6f10cff30a15ec516e0e5509063fed8031d1ad51d7f12809e1fe029ef2"
+  },
+  "artifact_scan": {
+    "status": "NOT_RUN",
+    "reason": "No r2 dylib was generated because the supported builder configuration is not verifiable; no binary was scanned."
+  }
+}
