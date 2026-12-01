@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = (ROOT / "src/WeChatGIF-0.4.15-gif-frames.m").read_text()
+SOURCE = (ROOT / "src/WeChatGIF-0.4.16-hud-status.m").read_text()
 
 
 def standard_url(base: str) -> str | None:
@@ -268,6 +268,51 @@ class GIFFrameContracts(unittest.TestCase):
         self.assertIn('- (void)chooseFrames {', SOURCE)
         self.assertIn('- (void)editCustomFrames {', SOURCE)
         self.assertIn('setObject:@"" forKey:kGIFFrames', SOURCE)
+
+class HUDStatusContracts(unittest.TestCase):
+    """The pill must animate, expose every stage, and never auto-hide a failure."""
+
+    def test_phase_classification_prefers_failure(self):
+        failure = source_function('static BOOL WGIHUD416IsFailure(', 'static BOOL WGIHUD416IsSuccess(')
+        success = source_function('static BOOL WGIHUD416IsSuccess(', 'static BOOL WGIHUD416IsProgress(')
+        progress = source_function('static BOOL WGIHUD416IsProgress(', 'static UIWindow *WGIHUD416KeyWindow(')
+        for word in ('失败', '错误', '超时', '无效', '未完成', '中断', '无法'):
+            self.assertIn('@"' + word + '"', failure)
+        for word in ('已通过微信表情通道发送', '已加入微信发送队列', '已发送'):
+            self.assertIn('@"' + word + '"', success)
+        for word in ('识别', '准备', '提交', '切换', '等待', '排队', '生成', '下载', '发送'):
+            self.assertIn('@"' + word + '"', progress)
+
+    def test_spinner_and_badge_exist(self):
+        self.assertIn('UIActivityIndicatorView alloc] initWithActivityIndicatorStyle', SOURCE)
+        self.assertIn('[_spin startAnimating];', SOURCE)
+        self.assertIn('[_spin stopAnimating];', SOURCE)
+        self.assertIn('_badge.text=(phase==2)?@"✓":@"!";', SOURCE)
+
+    def test_only_success_auto_hides(self):
+        changed = source_function('- (void)statusChanged:(NSNotification *)note {', '@end')
+        self.assertIn('if(WGIHUD416IsFailure(text)) { [self presentText:text]; return; }', changed)
+        self.assertIn('if(WGIHUD416IsSuccess(text)) { [self presentText:text]; [self hideAfter:kWGIHUD416SuccessHold]; return; }', changed)
+        self.assertIn('if(WGIHUD416IsProgress(text)) { [self presentText:text]; }', changed)
+        self.assertNotIn('kWGIHUD416ProgressHold', SOURCE)
+        self.assertIn('self->_phase==2', SOURCE)
+        self.assertIn('if(serial!=self->_serial)return;', SOURCE)
+
+    def test_every_stage_publishes_a_status(self):
+        markers = ('已识别生成任务，正在准备提交…',
+                   '正在提交（%@）…',
+                   '正在提交（tasks 异步）…',
+                   '正在提交（标准同步）…',
+                   '已切换标准接口，继续提交…',
+                   '已提交，等待生成…',
+                   '正在下载生成结果…',
+                   '正在发送到微信…')
+        for marker in markers:
+            self.assertIn(marker, SOURCE)
+        self.assertIn('WGISetStatus([status isEqualToString:@"running"]?@"生成中…":@"排队中…");', SOURCE)
+
+    def test_repeated_poll_text_does_not_restart_animation(self):
+        self.assertIn('_box.superview&&_phase==phase&&[_text.text isEqualToString:text]', SOURCE)
 
 
 if __name__ == "__main__":

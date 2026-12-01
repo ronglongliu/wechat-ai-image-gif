@@ -1,0 +1,339 @@
+--- a/src/WeChatGIF-0.4.15-gif-frames.m
++++ b/src/WeChatGIF-0.4.16-hud-status.m
+@@ -88,33 +88,35 @@
+     @{@"title":@"1:8 · 竖 · 216x1728",@"value":@"216x1728"}
+ ]; }
+ 
+-// >>> WGI HUD 0.3.0 BEGIN -- non-blocking progress toast. Self-contained: not one 0.2.1
+-// statement is edited; this block only listens to the notification WGISetStatus already
+-// posts. No window of our own, no modal, no gesture recogniser, no keyboard, no timer
+-// loop, no touch handling: one UILabel on the host key window with
+-// userInteractionEnabled=NO, removed after a single alpha fade.
+-#define kWGIHUD412Note @"com.minis.wechatgif.status"
+-static const NSTimeInterval kWGIHUD412TerminalHold=2.5;
+-static const NSTimeInterval kWGIHUD412ProgressHold=6.0;
+-
+-static BOOL WGIHUD412HasAny(NSString *text,NSArray<NSString *> *keys) {
++// >>> WGI HUD 0.4.16 BEGIN -- non-blocking status pill with a live spinner.
++// Self-contained observer: it only reads the status text WGISetStatus already wrote,
++// so no business statement is edited. One container on the host key window with
++// userInteractionEnabled=NO, so every touch still reaches the chat underneath.
++// Progress and failure stay on screen until a newer status replaces them; only a
++// confirmed send fades out on its own.
++#define kWGIHUD416Note @"com.minis.wechatgif.status"
++static const NSTimeInterval kWGIHUD416SuccessHold=2.5;
++static const CGFloat kWGIHUD416Height=36.0;
++static const CGFloat kWGIHUD416Icon=18.0;
++
++static BOOL WGIHUD416HasAny(NSString *text,NSArray<NSString *> *keys) {
+     if(![text isKindOfClass:NSString.class]||!text.length)return NO;
+     for(NSString *k in keys) if([text rangeOfString:k].location!=NSNotFound)return YES;
+     return NO;
+ }
+-// Terminal wording fixed by the brief; any other status shows nothing at all (a real
+-// error still gets the 0.2.1 alert, so the toast stays quiet instead of guessing).
+-static BOOL WGIHUD412IsTerminal(NSString *text) {
+-    // "已加入微信发送队列" is the wording 0.2.1 actually emits, so keep both spellings.
+-    return WGIHUD412HasAny(text,@[@"已加入发送队列",@"已加入微信发送队列",@"失败",@"超时",@"错误",@"无效"]);
+-}
+-static BOOL WGIHUD412IsProgress(NSString *text) {
+-    return WGIHUD412HasAny(text,@[@"正在提交",@"正在生成",@"已提交",@"等待生成",@"排队",@"生成中",@"下载",@"保存"]);
+-}
+-// Exactly one log line per failure path; never per frame.
+-
+-
+-static UIWindow *WGIHUD412KeyWindow(void) {
++// Failure is checked first: "发送失败" also contains "发送".
++static BOOL WGIHUD416IsFailure(NSString *text) {
++    return WGIHUD416HasAny(text,@[@"失败",@"错误",@"超时",@"无效",@"未完成",@"中断",@"无法",@"拒绝"]);
++}
++// Only a delivery confirmation is allowed to dismiss itself.
++static BOOL WGIHUD416IsSuccess(NSString *text) {
++    return WGIHUD416HasAny(text,@[@"已通过微信表情通道发送",@"已加入微信发送队列",@"已加入发送队列",@"已发送"]);
++}
++static BOOL WGIHUD416IsProgress(NSString *text) {
++    return WGIHUD416HasAny(text,@[@"识别",@"准备",@"提交",@"切换",@"等待",@"排队",@"生成",@"下载",@"发送",@"保存",@"读取",@"同步"]);
++}
++
++static UIWindow *WGIHUD416KeyWindow(void) {
+     // Availability is answered by class_getInstanceMethod only: this host's own
+     // selector-availability answers are not trustworthy. A nil window means
+     // "show nothing", never a crash.
+@@ -124,7 +126,6 @@
+ #pragma clang diagnostic ignored "-Wdeprecated-declarations"
+     UIWindow *key=[UIApplication sharedApplication].keyWindow;
+     if([key isKindOfClass:UIWindow.class])return key;
+-    // Scene based hosts can answer nil here; read the app's own window list instead.
+     for(UIWindow *w in [UIApplication sharedApplication].windows) {
+         if(![w isKindOfClass:UIWindow.class])continue;
+         if(w.isKeyWindow)return w;
+@@ -135,108 +136,129 @@
+     return nil;
+ }
+ 
+-@interface WGIHUD412 : NSObject
++@interface WGIHUD416 : NSObject
+ + (instancetype)shared;
+-+ (void)showText:(NSString *)text;
+-+ (void)hideAfter:(NSTimeInterval)delay;
+-- (void)showText:(NSString *)text;
++- (void)presentText:(NSString *)text;
+ - (void)hideAfter:(NSTimeInterval)delay;
+-- (void)presentText:(NSString *)text;
+ - (void)fadeOut;
+ - (void)statusChanged:(NSNotification *)note;
+ @end
+ 
+-@implementation WGIHUD412 {
+-    UILabel *_box;
++@implementation WGIHUD416 {
++    UIView *_box;
++    UILabel *_text;
++    UIActivityIndicatorView *_spin;
++    UILabel *_badge;
+     NSUInteger _serial;
+-    NSString *_shown;
++    NSInteger _phase;   // 1 progress, 2 success, 3 failure
+ }
+ + (instancetype)shared {
+-    static WGIHUD412 *s; static dispatch_once_t once;
+-    dispatch_once(&once,^{ s=[WGIHUD412 new]; });
++    static WGIHUD416 *s; static dispatch_once_t once;
++    dispatch_once(&once,^{ s=[WGIHUD416 new]; });
+     return s;
+ }
+-+ (void)showText:(NSString *)text { [[self shared] showText:text]; }
+-+ (void)hideAfter:(NSTimeInterval)delay { [[self shared] hideAfter:delay]; }
+-- (void)showText:(NSString *)text {
+-    if(!text.length)return;
+-    NSString *msg=[text copy];
+-    dispatch_async(dispatch_get_main_queue(),^{ [self presentText:msg]; });
+-}
+ - (void)hideAfter:(NSTimeInterval)delay {
+-    // Hop to main first so the serial captured below already includes any pending show.
+     dispatch_async(dispatch_get_main_queue(),^{
+         NSUInteger serial=self->_serial;
+         dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(delay*NSEC_PER_SEC)),dispatch_get_main_queue(),^{
+-            if(serial==self->_serial)[self fadeOut];
++            if(serial==self->_serial&&self->_phase==2)[self fadeOut];
+         });
+     });
+ }
+ - (void)presentText:(NSString *)text {
+     @try {
+-        UIWindow *win=WGIHUD412KeyWindow();
++        NSInteger phase=WGIHUD416IsFailure(text)?3:(WGIHUD416IsSuccess(text)?2:(WGIHUD416IsProgress(text)?1:0));
++        if(phase==0)return;  // unknown wording: show nothing rather than guess
++        if(_box.superview&&_phase==phase&&[_text.text isEqualToString:text])return;  // 4s poll repeats the same line
++        UIWindow *win=WGIHUD416KeyWindow();
+         if(!win) { (void)0; return; }
+-        UIFont *font=[UIFont systemFontOfSize:14.0];
+-        CGSize need=[text sizeWithAttributes:@{NSFontAttributeName:font}];
+-        CGFloat maxW=win.bounds.size.width-32.0;
+-        CGFloat w=need.width+28.0;
+-        if(w<110.0)w=110.0;
+-        if(w>maxW)w=maxW;
+-        if(w<1.0)w=1.0;
+-        // Inside the top safe area, below the status bar and a 44pt nav bar; never near
+-        // the input bar, so the keyboard and the send box keep their own space.
++        UIFont *font=[UIFont systemFontOfSize:14.0 weight:UIFontWeightMedium];
++        CGFloat maxW=win.bounds.size.width-28.0;
++        CGFloat textW=[text sizeWithAttributes:@{NSFontAttributeName:font}].width;
++        CGFloat padX=14.0, gap=8.0;
++        CGFloat w=padX*2.0+kWGIHUD416Icon+gap+textW;
++        if(w>maxW){ w=maxW; textW=maxW-(padX*2.0+kWGIHUD416Icon+gap); }
++        if(w<132.0)w=132.0;
++        if(textW<40.0)textW=40.0;
++        // Below the status bar and a 44pt nav bar; never near the input bar.
+         CGFloat top=win.safeAreaInsets.top+48.0;
+         if(top>win.bounds.size.height/2.0)top=win.safeAreaInsets.top+8.0;
+-        CGRect frame=CGRectMake((win.bounds.size.width-w)/2.0,top,w,34.0);
+-        UILabel *box=_box;
+-        if(!box) {
+-            box=[[UILabel alloc] initWithFrame:frame];
+-            box.font=font;
+-            box.textAlignment=NSTextAlignmentCenter;
+-            box.textColor=UIColor.whiteColor;
+-            box.backgroundColor=[UIColor colorWithWhite:0.0 alpha:0.72];
+-            box.numberOfLines=1;
+-            box.userInteractionEnabled=NO;   // the whole point: every touch passes through
+-            box.layer.cornerRadius=17.0;
+-            box.layer.masksToBounds=YES;
+-            _box=box;
+-        }
+-        if(box.superview!=win) { if(box.superview)[box removeFromSuperview]; [win addSubview:box]; }
+-        box.frame=frame;
+-        box.text=text;
++        CGRect frame=CGRectMake((win.bounds.size.width-w)/2.0,top,w,kWGIHUD416Height);
++        if(!_box) {
++            _box=[[UIView alloc] initWithFrame:frame];
++            _box.backgroundColor=[UIColor colorWithWhite:0.0 alpha:0.78];
++            _box.userInteractionEnabled=NO;
++            _box.layer.cornerRadius=kWGIHUD416Height/2.0;
++            _box.layer.masksToBounds=YES;
++            _text=[[UILabel alloc] initWithFrame:CGRectZero];
++            _text.font=font;
++            _text.textColor=UIColor.whiteColor;
++            _text.numberOfLines=1;
++            _text.userInteractionEnabled=NO;
++            _spin=[[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
++            _spin.color=UIColor.whiteColor;
++            _spin.hidesWhenStopped=YES;
++            _spin.userInteractionEnabled=NO;
++            _badge=[[UILabel alloc] initWithFrame:CGRectZero];
++            _badge.font=[UIFont boldSystemFontOfSize:16.0];
++            _badge.textAlignment=NSTextAlignmentCenter;
++            _badge.userInteractionEnabled=NO;
++            [_box addSubview:_spin];
++            [_box addSubview:_badge];
++            [_box addSubview:_text];
++        }
++        if(_box.superview!=win) { if(_box.superview)[_box removeFromSuperview]; [win addSubview:_box]; }
++        _box.frame=frame;
++        _spin.frame=CGRectMake(padX,(kWGIHUD416Height-16.0)/2.0,16.0,16.0);
++        _badge.frame=CGRectMake(padX,kWGIHUD416Height/2.0-kWGIHUD416Icon/2.0,kWGIHUD416Icon,kWGIHUD416Icon);
++        _text.frame=CGRectMake(padX+kWGIHUD416Icon+gap,0.0,w-(padX+kWGIHUD416Icon+gap)-padX,kWGIHUD416Height);
++        _text.text=text;
++        if(phase==1) {
++            _badge.hidden=YES;
++            _spin.hidden=NO;
++            [_spin startAnimating];
++            _box.backgroundColor=[UIColor colorWithWhite:0.0 alpha:0.78];
++        } else {
++            [_spin stopAnimating];
++            _spin.hidden=YES;
++            _badge.hidden=NO;
++            _badge.text=(phase==2)?@"✓":@"!";
++            _badge.textColor=(phase==2)?[UIColor colorWithRed:0.20 green:0.85 blue:0.42 alpha:1.0]:[UIColor colorWithRed:1.0 green:0.62 blue:0.20 alpha:1.0];
++            _box.backgroundColor=[UIColor colorWithWhite:0.0 alpha:0.82];
++        }
++        _phase=phase;
+         _serial++;
+-        [UIView animateWithDuration:0.18 animations:^{ box.alpha=1.0; }];
+-        // The 4 s poll repeats the same wording: refresh the pill, do not log again.
+-        if(!_shown||![text isEqualToString:_shown]) {
+-            _shown=[text copy];
+-
+-        }
++        [UIView animateWithDuration:0.18 animations:^{ _box.alpha=1.0; }];
+     } @catch(__unused NSException *e) { (void)0; }
+ }
+ - (void)fadeOut {
+-    UILabel *box=_box;
+-    if(!box)return;
+-    _box=nil;
+-    [UIView animateWithDuration:0.22 animations:^{ box.alpha=0.0; } completion:^(BOOL done) { (void)done; [box removeFromSuperview]; }];
+-
++    UIView *box=_box; if(!box)return;
++    NSUInteger serial=_serial;
++    [UIView animateWithDuration:0.22 animations:^{ box.alpha=0.0; } completion:^(BOOL done) {
++        (void)done;
++        if(serial!=self->_serial)return;
++        [box removeFromSuperview];
++        if(self->_box==box){ _box=nil; _text=nil; _spin=nil; _badge=nil; }
++    }];
+ }
+ - (void)statusChanged:(NSNotification *)note {
+     (void)note;
+     // WGISetStatus wrote kLastStatus immediately before posting, so this read is fresh.
+     NSString *text=[[NSUserDefaults standardUserDefaults] stringForKey:kLastStatus];
+     if(![text isKindOfClass:NSString.class]||!text.length)return;
+-    if(WGIHUD412IsTerminal(text)) { [WGIHUD412 showText:text]; [WGIHUD412 hideAfter:kWGIHUD412TerminalHold]; return; }
+-    if(WGIHUD412IsProgress(text)) { [WGIHUD412 showText:text]; [WGIHUD412 hideAfter:kWGIHUD412ProgressHold]; }
++    if(WGIHUD416IsFailure(text)) { [self presentText:text]; return; }          // stays until replaced
++    if(WGIHUD416IsSuccess(text)) { [self presentText:text]; [self hideAfter:kWGIHUD416SuccessHold]; return; }
++    if(WGIHUD416IsProgress(text)) { [self presentText:text]; }                 // no auto-hide
+ }
+ @end
+ 
+ // Registered at load: passive observer only, no UI is built until a status arrives.
+-__attribute__((constructor)) static void WGIHUD412Install(void) {
++__attribute__((constructor)) static void WGIHUD416Install(void) {
+     @autoreleasepool {
+-        [[NSNotificationCenter defaultCenter] addObserver:[WGIHUD412 shared] selector:@selector(statusChanged:) name:kWGIHUD412Note object:nil];
+-    }
+-}
+-// <<< WGI HUD 0.3.0 END
++        [[NSNotificationCenter defaultCenter] addObserver:[WGIHUD416 shared] selector:@selector(statusChanged:) name:kWGIHUD416Note object:nil];
++    }
++}
++// <<< WGI HUD 0.4.16 END
+ static void WGISetStatus(NSString *s) {
+     if (!s.length) return;
+     [[NSUserDefaults standardUserDefaults] setObject:s forKey:kLastStatus];
+@@ -576,7 +598,7 @@
+ - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return section==0?12:3; }
+ - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section { return section==0?@"生成设置（/生图流程保留）":@"密钥与状态"; }
+ - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+-    if(section!=0)return @"AI绘图 0.4.15 · 三种接口模式与可调 GIF 帧数；旧 api-key 钥匙串项目沿用。";
++    if(section!=0)return @"AI绘图 0.4.16 · 三种接口模式、GIF 帧数与阶段状态提示；旧 api-key 钥匙串项目沿用。";
+     return @"自动识别先走 tasks；仅遇明确路由不存在/方法不支持时切换一次标准接口。标准接口使用 /v1/images/generations。GIF 帧数可调范围 2–16（默认跟随服务端，通常 9）；仅对 GIF 生效，须返回真 GIF。已开始的任务继续使用提交时的快照。";
+ }
+ - (NSString *)valueForRow:(NSInteger)row {
+@@ -1266,6 +1288,7 @@
+     r.HTTPMethod=@"POST";r.HTTPBody=json;
+     [r setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
+     [r setValue:[@"Bearer " stringByAppendingString:apiKey] forHTTPHeaderField:@"Authorization"];
++    if([WGIGetStatus() rangeOfString:@"切换"].location==NSNotFound)WGISetStatus(@"正在提交（标准同步）…");
+     NSURLSessionDataTask *t=[[NSURLSession sharedSession] dataTaskWithRequest:r completionHandler:^(NSData *response,NSURLResponse *resp,NSError *err){
+         NSInteger code=[resp isKindOfClass:NSHTTPURLResponse.class]?((NSHTTPURLResponse *)resp).statusCode:0;
+         if(err||code<200||code>=300){WGIReleaseChat(to,@"标准接口提交失败",WGIErrorText(response,[NSString stringWithFormat:@"提交失败（HTTP %ld）。",(long)code]));return;}
+@@ -1286,7 +1309,7 @@
+         // Auto never retries or submits twice after an uncertain/network response.
+         if([mode isEqualToString:@"auto"]&&err){WGIReleaseChat(to,@"提交失败",@"网络错误；为避免重复计费，未切换或重试。");return;}
+         if(err||code<200||code>=300){
+-            if([mode isEqualToString:@"auto"]&&WGIShouldAutoFallback(code,data)){WGISetStatus(@"tasks 路由不可用，切换标准接口…");WGIStartStandard(to,job);return;}
++            if([mode isEqualToString:@"auto"]&&WGIShouldAutoFallback(code,data)){WGISetStatus(@"已切换标准接口，继续提交…");WGIStartStandard(to,job);return;}
+             if(err||code==0||code==502||code==503||code==504) {
+                 if([mode isEqualToString:@"tasks"]&&retry){dispatch_after(dispatch_time(DISPATCH_TIME_NOW,2*NSEC_PER_SEC),dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{WGIStartTask(to,job,retry-1);});return;}
+             }
+@@ -1295,13 +1318,15 @@
+         id obj=data.length?[NSJSONSerialization JSONObjectWithData:data options:0 error:nil]:nil;
+         NSString *tid=([obj isKindOfClass:NSDictionary.class]&&[obj[@"id"] isKindOfClass:NSString.class])?obj[@"id"]:nil;
+         if(!tid.length){
+-            if([mode isEqualToString:@"auto"]&&WGIShouldAutoFallback(code,data)){WGISetStatus(@"tasks 路由不可用，切换标准接口…");WGIStartStandard(to,job);return;}
++            if([mode isEqualToString:@"auto"]&&WGIShouldAutoFallback(code,data)){WGISetStatus(@"已切换标准接口，继续提交…");WGIStartStandard(to,job);return;}
+             WGIReleaseChat(to,@"响应错误",@"任务提交响应缺少 id。");return;
+         }
+         NSString *status=[obj[@"status"] isKindOfClass:NSString.class]?[obj[@"status"] lowercaseString]:@"queued";
+         if([status isEqualToString:@"error"]||[status isEqualToString:@"canceled"]){WGIReleaseChat(to,@"提交失败",WGIErrorText(data,@"服务端未能开始任务。"));return;}
+         dispatch_async(dispatch_get_main_queue(),^{WGISetStatus(@"已提交，等待生成…");});WGIPollTask(tid,to,[NSDate dateWithTimeIntervalSinceNow:900],job);
+-    }];[t resume];
++    }];
++    WGISetStatus(@"正在提交（tasks 异步）…");
++    [t resume];
+ }
+ 
+ static NSString *WGIImageExtension(NSData *d) {
+@@ -1336,7 +1361,7 @@
+     NSString *path=[root stringByAppendingPathComponent:[NSString stringWithFormat:@"%@.%@",taskID,ext]];
+     if(e||![data writeToFile:path options:NSDataWritingAtomic error:&e]){WGIReleaseChat(to,@"保存失败",@"无法把生成结果保存到微信缓存目录。");return;}
+     [[NSURL fileURLWithPath:path] setResourceValue:@YES forKey:NSURLIsExcludedFromBackupKey error:nil];
+-    dispatch_async(dispatch_get_main_queue(),^{NSString *why=nil;if(WGISendGif(to,data,path,&why))WGIReleaseChat(to,WGIIsGif(data)?@"GIF 已通过微信表情通道发送":@"静态图片已加入微信发送队列",nil);else WGIReleaseChat(to,@"发送失败",why?:@"微信未能创建图片消息。");});
++    dispatch_async(dispatch_get_main_queue(),^{WGISetStatus(@"正在发送到微信…");NSString *why=nil;if(WGISendGif(to,data,path,&why))WGIReleaseChat(to,WGIIsGif(data)?@"GIF 已通过微信表情通道发送":@"静态图片已加入微信发送队列",nil);else WGIReleaseChat(to,@"发送失败",why?:@"微信未能创建图片消息。");});
+ }
+ static void WGIDownloadAttempt(NSURL *url,NSString *to,NSString *taskID,int attempt,NSDictionary *job) {
+     NSMutableURLRequest *r=[NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:120];
+@@ -1371,6 +1396,7 @@
+     BOOL ok=c && [c.scheme.lowercaseString isEqualToString:@"https"] && c.host.length && !c.user.length && !c.password.length;
+ 
+     if(!ok){WGIReleaseChat(to,@"下载失败",[NSString stringWithFormat:@"图片链接无法解析为 HTTPS 地址（类型 %d，长度 %ld）。",kind,(long)raw.length]);return;}
++    WGISetStatus(@"正在下载生成结果…");
+     WGIDownloadAttempt(c.URL,to,taskID,1,job);
+ }
+ static void WGIHandleCommandTo(NSString *text,NSString *peer) {
+@@ -1380,10 +1406,11 @@
+     if(!prompt.length){WGIShowAlert(@"AI绘图",[NSString stringWithFormat:@"用法：%@ 描述你想生成的图片。",prefix]);return;}
+     NSString *to=peer.length?peer:nil;
+     if(![to isKindOfClass:NSString.class]||!to.length){WGIShowAlert(@"AI绘图",@"未能从当前会话读取聊天对象；已阻止发送。");return;}
++    WGISetStatus(@"已识别生成任务，正在准备提交…");
+     NSString *localID=NSUUID.UUID.UUIDString,*why=nil;NSDictionary *job=WGISnapshotJob(prompt,localID,&why);
+-    if(!job){WGIShowAlert(@"AI绘图",why?:@"生图配置无效，请检查设置。");return;}
+-    @synchronized(gActiveChats){if([gActiveChats containsObject:to]){WGIShowAlert(@"AI绘图",@"当前聊天已有一个生成任务正在处理。");return;}[gActiveChats addObject:to];}
+-    WGISetStatus(@"正在提交图片生成任务…");
++    if(!job){WGISetStatus(@"提交失败：配置无效");WGIShowAlert(@"AI绘图",why?:@"生图配置无效，请检查设置。");return;}
++    @synchronized(gActiveChats){if([gActiveChats containsObject:to]){WGISetStatus(@"提交失败：当前聊天已有任务");WGIShowAlert(@"AI绘图",@"当前聊天已有一个生成任务在处理。");return;}[gActiveChats addObject:to];}
++    WGISetStatus([NSString stringWithFormat:@"正在提交（%@）…",WGIAPIModeTitle(job[@"mode"])]);
+     WGIStartTask(to,job,1);
+ }
+ static void WGIHandleCommand(NSString *text,id logic) {

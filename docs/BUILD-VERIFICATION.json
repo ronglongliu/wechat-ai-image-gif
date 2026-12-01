@@ -1,14 +1,14 @@
 {
   "status": "PASS_STATIC_ONLY",
-  "version": "0.4.15-gif-frames",
-  "product": "WeChatGIF-0.4.15-gif-frames.dylib",
+  "version": "0.4.16-hud-status",
+  "product": "WeChatGIF-0.4.16-hud-status.dylib",
   "architecture": "arm64e",
   "cpu_subtype": "0x80000002",
   "minimum_ios": "15.0",
   "sdk_metadata_version": "16.4",
-  "bytes": 213952,
-  "dylib_sha256": "460e0d8294524ada411b4f4ee82a3e7179067ee2696da49e8ed53cde24195f50",
-  "install_name": "@rpath/WeChatGIF-0.4.15-gif-frames.dylib",
+  "bytes": 214128,
+  "dylib_sha256": "55331d86cbabe37565087396148079d0f7474935beeed93b97696c080f24b9f4",
+  "install_name": "@rpath/WeChatGIF-0.4.16-hud-status.dylib",
   "dependencies": [
     "/usr/lib/libSystem.B.dylib",
     "/usr/lib/libobjc.A.dylib",
@@ -19,8 +19,8 @@
     "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics",
     "/System/Library/Frameworks/QuartzCore.framework/QuartzCore"
   ],
-  "binding_count": 134,
-  "authenticated_object_relocations": 577,
+  "binding_count": 137,
+  "authenticated_object_relocations": 593,
   "chained_pointer_formats": [
     12
   ],
@@ -30,7 +30,7 @@
     "authenticated_return": true
   },
   "signature": {
-    "offset": 206784,
+    "offset": 206960,
     "size": 7168,
     "blobs": [
       {
@@ -54,14 +54,14 @@
         "slot": "0x0",
         "version": "0x20400",
         "flags": "0x2",
-        "identifier": "com.minis.wechatgif.0.4.15-gif-frames",
+        "identifier": "com.minis.wechatgif.0.4.16-hud-status",
         "platform": 0,
         "algorithm": "sha256",
         "hash_type": 2,
         "hash_size": 32,
-        "cdhash": "4755d391f2a0e95d2107bda3f4abe928ac1428b8",
+        "cdhash": "034da2f5ec9eabcc4554893de1e099d37b1edc33",
         "page_size": 4096,
-        "code_limit": 206784,
+        "code_limit": 206960,
         "code_slots": 51,
         "special_slots": 2,
         "page_hashes_match": true
@@ -79,15 +79,15 @@
     "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libSystem.B.tbd": "1ab02266a39491a8bd5a91ba36d5c8c8c6ac6efb92099e1091a1fd2370fc53e3",
     "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd": "fac08e4c47fe8500b8cdf15205819c3f73166d71350a1fc0fe1741d01f6500da"
   },
-  "source_sha256": "57664f4eb4b73b26e7446ff71b6ece8f9ca1fe3a340dd384fc70055a19eadaf8",
+  "source_sha256": "6c01e58ee8c98915890cfe71710245f6d9268ca0427819bf96d24efde6ed5099",
+  "previous_0415_sha256": "460e0d8294524ada411b4f4ee82a3e7179067ee2696da49e8ed53cde24195f50",
   "historical_r2_sha256": "5a61b40fb97129ba9d8037c40f49e895f994e0e85bdd40127e02876a070b8df6",
-  "previous_0414_sha256": "a26a89a999a05a6d03dce092e12ff13f77c83e3544f3eeb5fba9822d47b9302b",
   "device_tested": false,
   "installed_or_injected": false,
   "scope": "offline compile/link/ad-hoc sign and static verification; no device execution, install, injection, network or model API calls",
   "notes": [
-    "frame_count added only when the user sets a number; empty keeps upstream default 9.",
-    "Range 2-16 per OpenAI image-generation guide for gpt-image-2.6 / -flare / -sunburst.",
+    "HUD now has a live spinner and per-stage statuses.",
+    "Progress and failure pills persist; only a confirmed send fades out.",
     "Static PASS is not device load, Hook correctness, or API end-to-end validation."
   ]
 }
