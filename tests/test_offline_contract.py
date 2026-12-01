@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = (ROOT / "src/WeChatGIF-0.4.16-hud-status.m").read_text()
+SOURCE = (ROOT / "src/WeChatGIF-0.4.17-hud-autohide.m").read_text()
 
 
 def standard_url(base: str) -> str | None:
@@ -273,9 +273,9 @@ class HUDStatusContracts(unittest.TestCase):
     """The pill must animate, expose every stage, and never auto-hide a failure."""
 
     def test_phase_classification_prefers_failure(self):
-        failure = source_function('static BOOL WGIHUD416IsFailure(', 'static BOOL WGIHUD416IsSuccess(')
-        success = source_function('static BOOL WGIHUD416IsSuccess(', 'static BOOL WGIHUD416IsProgress(')
-        progress = source_function('static BOOL WGIHUD416IsProgress(', 'static UIWindow *WGIHUD416KeyWindow(')
+        failure = source_function('static BOOL WGIHUD417IsFailure(', 'static BOOL WGIHUD417IsSuccess(')
+        success = source_function('static BOOL WGIHUD417IsSuccess(', 'static BOOL WGIHUD417IsProgress(')
+        progress = source_function('static BOOL WGIHUD417IsProgress(', 'static UIWindow *WGIHUD417KeyWindow(')
         for word in ('失败', '错误', '超时', '无效', '未完成', '中断', '无法'):
             self.assertIn('@"' + word + '"', failure)
         for word in ('已通过微信表情通道发送', '已加入微信发送队列', '已发送'):
@@ -289,13 +289,15 @@ class HUDStatusContracts(unittest.TestCase):
         self.assertIn('[_spin stopAnimating];', SOURCE)
         self.assertIn('_badge.text=(phase==2)?@"✓":@"!";', SOURCE)
 
-    def test_only_success_auto_hides(self):
+    def test_success_and_failure_auto_hide_but_progress_stays(self):
         changed = source_function('- (void)statusChanged:(NSNotification *)note {', '@end')
-        self.assertIn('if(WGIHUD416IsFailure(text)) { [self presentText:text]; return; }', changed)
-        self.assertIn('if(WGIHUD416IsSuccess(text)) { [self presentText:text]; [self hideAfter:kWGIHUD416SuccessHold]; return; }', changed)
-        self.assertIn('if(WGIHUD416IsProgress(text)) { [self presentText:text]; }', changed)
-        self.assertNotIn('kWGIHUD416ProgressHold', SOURCE)
-        self.assertIn('self->_phase==2', SOURCE)
+        self.assertIn('if(WGIHUD417IsFailure(text)) { [self presentText:text]; [self hideAfter:kWGIHUD417FailureHold]; return; }', changed)
+        self.assertIn('if(WGIHUD417IsSuccess(text)) { [self presentText:text]; [self hideAfter:kWGIHUD417SuccessHold]; return; }', changed)
+        self.assertIn('if(WGIHUD417IsProgress(text)) { [self presentText:text]; }', changed)
+        self.assertIn('kWGIHUD417FailureHold=5.0', SOURCE)
+        self.assertIn('kWGIHUD417SuccessHold=2.5', SOURCE)
+        self.assertNotIn('kWGIHUD417ProgressHold', SOURCE)
+        self.assertIn('(self->_phase==2||self->_phase==3)', SOURCE)
         self.assertIn('if(serial!=self->_serial)return;', SOURCE)
 
     def test_every_stage_publishes_a_status(self):
@@ -312,7 +314,7 @@ class HUDStatusContracts(unittest.TestCase):
         self.assertIn('WGISetStatus([status isEqualToString:@"running"]?@"生成中…":@"排队中…");', SOURCE)
 
     def test_repeated_poll_text_does_not_restart_animation(self):
-        self.assertIn('_box.superview&&_phase==phase&&[_text.text isEqualToString:text]', SOURCE)
+        self.assertIn('_box.superview&&_phase==phase&&phase==1&&[_text.text isEqualToString:text]', SOURCE)
 
 
 if __name__ == "__main__":

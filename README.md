@@ -1,4 +1,4 @@
-# 微信「AI绘图」插件 · WeChatGIF 0.4.16-hud-status
+# 微信「AI绘图」插件 · WeChatGIF 0.4.17-hud-autohide
 
 在微信聊天中发送 `/生图 提示词`，插件调用用户自行配置的图片接口，并将通过格式校验的结果发送到触发命令的会话。源码不包含默认 Base URL 或 API Key；Key 继续保存在原有本机钥匙串 account `api-key`。
 
@@ -25,9 +25,9 @@
 | 轮询 | 「排队中…」「生成中…」 |
 | 下载 / 发送 | 「正在下载生成结果…」「正在发送到微信…」 |
 | 成功 | 绿色 ✓，2.5 秒后自动淡出 |
-| 失败 | 橙色 !，**不会自动消失**，直到下一条状态或重新发起 |
+| 失败 | 橙色 !，5 秒后自动淡出（比成功久，足够看清原因） |
 
-进行中显示旋转加载动画；同一条轮询文本重复刷新不会重启动画。判断「成功」只认微信发送/入队确认；提交失败、生成失败、下载失败、格式错误、超时都会保留在屏幕上。
+进行中显示旋转加载动画；同一条轮询文本重复刷新不会重启动画。判断「成功」只认微信发送/入队确认；失败会停留 5 秒后自动淡出，不会长期遮挡聊天。
 
 ## GIF 帧数（0.4.15 新增）
 
@@ -59,20 +59,20 @@ tasks 模式继续使用旧 GIF/透明底模型限制。标准模式不按旧 ta
 
 ## 构建与产物（2026-12-01，维护者本机离线）
 
-`dist/WeChatGIF-0.4.16-hud-status.dylib` 由维护者用 Clang 21.1.2 + Apple ld64 956.6 + rcodesign 0.29.0 离线编译、链接、ad-hoc 签名并做静态验收：
+`dist/WeChatGIF-0.4.17-hud-autohide.dylib` 由维护者用 Clang 21.1.2 + Apple ld64 956.6 + rcodesign 0.29.0 离线编译、链接、ad-hoc 签名并做静态验收：
 
 | 项目 | 结果 |
 |---|---|
-| SHA-256 | `55331d86cbabe37565087396148079d0f7474935beeed93b97696c080f24b9f4` |
+| SHA-256 | `7e453a06395f3fbf268b42f170a36ca94cf84807f37022cb60e8cc3248ebd91e` |
 | 大小 | 214128 字节 |
 | 架构 | arm64e（subtype `0x80000002`），最低 iOS 15.0，SDK 元数据 16.4 |
 | 链接 | TWOLEVEL/NOUNDEFS，`-undefined error`，137 个显式 SDK 绑定，593 个认证对象重定位 |
 | PAC / 链格式 | 签 LR、认证调用、认证返回；`pointer_format=12` |
 | 签名 | ad-hoc，51 页哈希匹配，无 entitlements |
-| 安装名 | `@rpath/WeChatGIF-0.4.16-hud-status.dylib` |
+| 安装名 | `@rpath/WeChatGIF-0.4.17-hud-autohide.dylib` |
 
 20 项离线契约测试通过。**仍未在真机加载、注入、调用真实接口或验证设备兼容性**；静态 PASS 不等于运行/功能验收。
 
 0.4.13-models-r2 的二进制仍可从 Release `v0.4.13-models-r2` 获取；`docs/BUILD-VERIFICATION.json` 已更新为本版本记录，并保留历史 r2 哈希作对照。
 
-完整配置和模式说明见 [docs/CONFIG.md](docs/CONFIG.md)；源码差异见 `docs/CHANGES-0.4.16-hud-status.diff`，离线契约测试为 `tests/test_offline_contract.py`（`python3 -m unittest discover -s tests`）。MIT 许可见 [LICENSE](LICENSE)，第三方声明见 [NOTICE.md](NOTICE.md)。
+完整配置和模式说明见 [docs/CONFIG.md](docs/CONFIG.md)；源码差异见 `docs/CHANGES-0.4.17-hud-autohide.diff`，离线契约测试为 `tests/test_offline_contract.py`（`python3 -m unittest discover -s tests`）。MIT 许可见 [LICENSE](LICENSE)，第三方声明见 [NOTICE.md](NOTICE.md)。
