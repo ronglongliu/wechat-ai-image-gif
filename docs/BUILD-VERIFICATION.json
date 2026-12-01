@@ -1,14 +1,14 @@
 {
   "status": "PASS_STATIC_ONLY",
-  "version": "0.4.17-hud-autohide",
-  "product": "WeChatGIF-0.4.17-hud-autohide.dylib",
+  "version": "0.4.18-hud-timer",
+  "product": "WeChatGIF-0.4.18-hud-timer.dylib",
   "architecture": "arm64e",
   "cpu_subtype": "0x80000002",
   "minimum_ios": "15.0",
   "sdk_metadata_version": "16.4",
-  "bytes": 214128,
-  "dylib_sha256": "7e453a06395f3fbf268b42f170a36ca94cf84807f37022cb60e8cc3248ebd91e",
-  "install_name": "@rpath/WeChatGIF-0.4.17-hud-autohide.dylib",
+  "bytes": 231312,
+  "dylib_sha256": "8c51be91776add73c3835c2e1964e48b12a6a4e9a7d2d6db7d0e6873f5e92262",
+  "install_name": "@rpath/WeChatGIF-0.4.18-hud-timer.dylib",
   "dependencies": [
     "/usr/lib/libSystem.B.dylib",
     "/usr/lib/libobjc.A.dylib",
@@ -19,8 +19,8 @@
     "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics",
     "/System/Library/Frameworks/QuartzCore.framework/QuartzCore"
   ],
-  "binding_count": 137,
-  "authenticated_object_relocations": 593,
+  "binding_count": 141,
+  "authenticated_object_relocations": 603,
   "chained_pointer_formats": [
     12
   ],
@@ -30,13 +30,13 @@
     "authenticated_return": true
   },
   "signature": {
-    "offset": 206960,
+    "offset": 224144,
     "size": 7168,
     "blobs": [
       {
         "slot": "0x0",
         "magic": "0xfade0c02",
-        "size": 1824
+        "size": 1949
       },
       {
         "slot": "0x2",
@@ -54,15 +54,15 @@
         "slot": "0x0",
         "version": "0x20400",
         "flags": "0x2",
-        "identifier": "com.minis.wechatgif.0.4.17-hud-autohide",
+        "identifier": "com.minis.wechatgif.0.4.18-hud-timer",
         "platform": 0,
         "algorithm": "sha256",
         "hash_type": 2,
         "hash_size": 32,
-        "cdhash": "4b83edfca618189871a15b8fcb0626dc44b8b052",
+        "cdhash": "caefd9ec946a54f869aa1b4fab9162941c592bde",
         "page_size": 4096,
-        "code_limit": 206960,
-        "code_slots": 51,
+        "code_limit": 224144,
+        "code_slots": 55,
         "special_slots": 2,
         "page_hashes_match": true
       }
@@ -79,13 +79,14 @@
     "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libSystem.B.tbd": "1ab02266a39491a8bd5a91ba36d5c8c8c6ac6efb92099e1091a1fd2370fc53e3",
     "/tmp/sdks/iPhoneOS16.5.sdk/usr/lib/libobjc.A.tbd": "fac08e4c47fe8500b8cdf15205819c3f73166d71350a1fc0fe1741d01f6500da"
   },
-  "source_sha256": "e525ecf18d795866e04b871045389be0e6916a14a79c841915bfe52ef332f7ab",
-  "previous_0416_sha256": "55331d86cbabe37565087396148079d0f7474935beeed93b97696c080f24b9f4",
+  "source_sha256": "90d2d07de74d0f29b264a2016bdbb2469ab9f4abf991a0c3a2ad5e575c546840",
+  "previous_0417_sha256": "7e453a06395f3fbf268b42f170a36ca94cf84807f37022cb60e8cc3248ebd91e",
   "device_tested": false,
   "installed_or_injected": false,
   "scope": "offline compile/link/ad-hoc sign and static verification; no device execution, install, injection, network or model API calls",
   "notes": [
-    "Failure pills now fade after 5s; success after 2.5s; progress stays until replaced.",
+    "Live 1s elapsed counter using CFAbsoluteTimeGetCurrent and NSTimer in common runloop modes.",
+    "Terminal pills freeze the total elapsed time; timer stops on completion and on hide.",
     "Static PASS is not device load, Hook correctness, or API end-to-end validation."
   ]
 }

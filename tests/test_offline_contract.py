@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = (ROOT / "src/WeChatGIF-0.4.17-hud-autohide.m").read_text()
+SOURCE = (ROOT / "src/WeChatGIF-0.4.18-hud-timer.m").read_text()
 
 
 def standard_url(base: str) -> str | None:
@@ -273,9 +273,9 @@ class HUDStatusContracts(unittest.TestCase):
     """The pill must animate, expose every stage, and never auto-hide a failure."""
 
     def test_phase_classification_prefers_failure(self):
-        failure = source_function('static BOOL WGIHUD417IsFailure(', 'static BOOL WGIHUD417IsSuccess(')
-        success = source_function('static BOOL WGIHUD417IsSuccess(', 'static BOOL WGIHUD417IsProgress(')
-        progress = source_function('static BOOL WGIHUD417IsProgress(', 'static UIWindow *WGIHUD417KeyWindow(')
+        failure = source_function('static BOOL WGIHUD418IsFailure(', 'static BOOL WGIHUD418IsSuccess(')
+        success = source_function('static BOOL WGIHUD418IsSuccess(', 'static BOOL WGIHUD418IsProgress(')
+        progress = source_function('static BOOL WGIHUD418IsProgress(', 'static UIWindow *WGIHUD418KeyWindow(')
         for word in ('失败', '错误', '超时', '无效', '未完成', '中断', '无法'):
             self.assertIn('@"' + word + '"', failure)
         for word in ('已通过微信表情通道发送', '已加入微信发送队列', '已发送'):
@@ -291,12 +291,12 @@ class HUDStatusContracts(unittest.TestCase):
 
     def test_success_and_failure_auto_hide_but_progress_stays(self):
         changed = source_function('- (void)statusChanged:(NSNotification *)note {', '@end')
-        self.assertIn('if(WGIHUD417IsFailure(text)) { [self presentText:text]; [self hideAfter:kWGIHUD417FailureHold]; return; }', changed)
-        self.assertIn('if(WGIHUD417IsSuccess(text)) { [self presentText:text]; [self hideAfter:kWGIHUD417SuccessHold]; return; }', changed)
-        self.assertIn('if(WGIHUD417IsProgress(text)) { [self presentText:text]; }', changed)
-        self.assertIn('kWGIHUD417FailureHold=5.0', SOURCE)
-        self.assertIn('kWGIHUD417SuccessHold=2.5', SOURCE)
-        self.assertNotIn('kWGIHUD417ProgressHold', SOURCE)
+        self.assertIn('if(WGIHUD418IsFailure(text)) { [self presentText:text]; [self hideAfter:kWGIHUD418FailureHold]; return; }', changed)
+        self.assertIn('if(WGIHUD418IsSuccess(text)) { [self presentText:text]; [self hideAfter:kWGIHUD418SuccessHold]; return; }', changed)
+        self.assertIn('if(WGIHUD418IsProgress(text)) { [self presentText:text]; }', changed)
+        self.assertIn('kWGIHUD418FailureHold=5.0', SOURCE)
+        self.assertIn('kWGIHUD418SuccessHold=2.5', SOURCE)
+        self.assertNotIn('kWGIHUD418ProgressHold', SOURCE)
         self.assertIn('(self->_phase==2||self->_phase==3)', SOURCE)
         self.assertIn('if(serial!=self->_serial)return;', SOURCE)
 
@@ -314,7 +314,41 @@ class HUDStatusContracts(unittest.TestCase):
         self.assertIn('WGISetStatus([status isEqualToString:@"running"]?@"生成中…":@"排队中…");', SOURCE)
 
     def test_repeated_poll_text_does_not_restart_animation(self):
-        self.assertIn('_box.superview&&_phase==phase&&phase==1&&[_text.text isEqualToString:text]', SOURCE)
+        self.assertIn('_box.superview&&_phase==phase&&phase==1&&_startedAt>0&&[_baseText isEqualToString:text]', SOURCE)
+
+
+class HUDTimerContracts(unittest.TestCase):
+    """The pill must count seconds while running and freeze the total at the end."""
+
+    def test_uses_wall_clock_and_one_second_timer(self):
+        self.assertIn('CFAbsoluteTimeGetCurrent()', SOURCE)
+        self.assertIn('initWithFireDate:[NSDate dateWithTimeIntervalSinceNow:1.0] interval:1.0 repeats:YES', SOURCE)
+        self.assertIn('addTimer:_tick forMode:NSRunLoopCommonModes', SOURCE)
+        self.assertIn('[_tick invalidate];', SOURCE)
+
+    def test_elapsed_formatting(self):
+        fn = source_function('static NSString *WGIHUD418Elapsed(', 'static UIWindow *WGIHUD418KeyWindow(')
+        self.assertIn('if(s<60)return [NSString stringWithFormat:@"%lds",(long)s];', fn)
+        self.assertIn('"%ldm%02lds"', fn)
+        self.assertIn('t<0?0:t', fn)
+
+    def test_start_once_and_freeze_total(self):
+        present = source_function('- (void)presentText:(NSString *)text {', '- (void)startTick {')
+        self.assertIn('if(_startedAt<=0)_startedAt=now;', present)
+        self.assertIn('[self startTick];', present)
+        self.assertIn('NSTimeInterval total=_startedAt>0?(now-_startedAt):0;', present)
+        self.assertIn('[self stopTick];', present)
+        self.assertIn('%@ · 用时 %@', present)
+        self.assertIn('_startedAt=0;', present)
+        tick = source_function('- (void)tick {', '- (void)renderText:')
+        self.assertIn('CFAbsoluteTimeGetCurrent()-_startedAt', tick)
+        self.assertIn('%@ · %@', tick)
+        self.assertIn('_phase!=1||_startedAt<=0', tick)
+
+    def test_counting_stops_when_hidden(self):
+        fade = source_function('- (void)fadeOut {', '- (void)statusChanged:')
+        self.assertIn('[self stopTick];', fade)
+        self.assertIn('_startedAt=0;', fade)
 
 
 if __name__ == "__main__":

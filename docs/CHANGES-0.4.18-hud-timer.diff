@@ -1,0 +1,229 @@
+--- a/src/WeChatGIF-0.4.17-hud-autohide.m
++++ b/src/WeChatGIF-0.4.18-hud-timer.m
+@@ -88,36 +88,43 @@
+     @{@"title":@"1:8 · 竖 · 216x1728",@"value":@"216x1728"}
+ ]; }
+ 
+-// >>> WGI HUD 0.4.17 BEGIN -- non-blocking status pill with a live spinner.
++// >>> WGI HUD 0.4.18 BEGIN -- non-blocking status pill with a live spinner.
+ // Self-contained observer: it only reads the status text WGISetStatus already wrote,
+ // so no business statement is edited. One container on the host key window with
+ // userInteractionEnabled=NO, so every touch still reaches the chat underneath.
+ // Progress stays until replaced; a confirmed send fades after 2.5s and a failure
+ // fades after 5s so it can be read without covering the chat forever.
+-#define kWGIHUD417Note @"com.minis.wechatgif.status"
+-static const NSTimeInterval kWGIHUD417SuccessHold=2.5;
+-static const NSTimeInterval kWGIHUD417FailureHold=5.0;
+-static const CGFloat kWGIHUD417Height=36.0;
+-static const CGFloat kWGIHUD417Icon=18.0;
+-
+-static BOOL WGIHUD417HasAny(NSString *text,NSArray<NSString *> *keys) {
++#define kWGIHUD418Note @"com.minis.wechatgif.status"
++static const NSTimeInterval kWGIHUD418SuccessHold=2.5;
++static const NSTimeInterval kWGIHUD418FailureHold=5.0;
++static const CGFloat kWGIHUD418Height=36.0;
++static const CGFloat kWGIHUD418Icon=18.0;
++
++static BOOL WGIHUD418HasAny(NSString *text,NSArray<NSString *> *keys) {
+     if(![text isKindOfClass:NSString.class]||!text.length)return NO;
+     for(NSString *k in keys) if([text rangeOfString:k].location!=NSNotFound)return YES;
+     return NO;
+ }
+ // Failure is checked first: "发送失败" also contains "发送".
+-static BOOL WGIHUD417IsFailure(NSString *text) {
+-    return WGIHUD417HasAny(text,@[@"失败",@"错误",@"超时",@"无效",@"未完成",@"中断",@"无法",@"拒绝"]);
++static BOOL WGIHUD418IsFailure(NSString *text) {
++    return WGIHUD418HasAny(text,@[@"失败",@"错误",@"超时",@"无效",@"未完成",@"中断",@"无法",@"拒绝"]);
+ }
+ // Only a delivery confirmation is allowed to dismiss itself.
+-static BOOL WGIHUD417IsSuccess(NSString *text) {
+-    return WGIHUD417HasAny(text,@[@"已通过微信表情通道发送",@"已加入微信发送队列",@"已加入发送队列",@"已发送"]);
+-}
+-static BOOL WGIHUD417IsProgress(NSString *text) {
+-    return WGIHUD417HasAny(text,@[@"识别",@"准备",@"提交",@"切换",@"等待",@"排队",@"生成",@"下载",@"发送",@"保存",@"读取",@"同步"]);
+-}
+-
+-static UIWindow *WGIHUD417KeyWindow(void) {
++static BOOL WGIHUD418IsSuccess(NSString *text) {
++    return WGIHUD418HasAny(text,@[@"已通过微信表情通道发送",@"已加入微信发送队列",@"已加入发送队列",@"已发送"]);
++}
++static BOOL WGIHUD418IsProgress(NSString *text) {
++    return WGIHUD418HasAny(text,@[@"识别",@"准备",@"提交",@"切换",@"等待",@"排队",@"生成",@"下载",@"发送",@"保存",@"读取",@"同步"]);
++}
++
++// "12s" under a minute, "1m05s" above; never negative.
++static NSString *WGIHUD418Elapsed(NSTimeInterval t) {
++    NSInteger s=(NSInteger)(t<0?0:t);
++    if(s<60)return [NSString stringWithFormat:@"%lds",(long)s];
++    return [NSString stringWithFormat:@"%ldm%02lds",(long)(s/60),(long)(s%60)];
++}
++
++static UIWindow *WGIHUD418KeyWindow(void) {
+     // Availability is answered by class_getInstanceMethod only: this host's own
+     // selector-availability answers are not trustworthy. A nil window means
+     // "show nothing", never a crash.
+@@ -137,25 +144,32 @@
+     return nil;
+ }
+ 
+-@interface WGIHUD417 : NSObject
++@interface WGIHUD418 : NSObject
+ + (instancetype)shared;
+ - (void)presentText:(NSString *)text;
+ - (void)hideAfter:(NSTimeInterval)delay;
+ - (void)fadeOut;
++- (void)renderText:(NSString *)text phase:(NSInteger)phase;
++- (void)startTick;
++- (void)stopTick;
++- (void)tick;
+ - (void)statusChanged:(NSNotification *)note;
+ @end
+ 
+-@implementation WGIHUD417 {
++@implementation WGIHUD418 {
+     UIView *_box;
+     UILabel *_text;
+     UIActivityIndicatorView *_spin;
+     UILabel *_badge;
+     NSUInteger _serial;
+     NSInteger _phase;   // 1 progress, 2 success, 3 failure
++    NSTimer *_tick;
++    CFAbsoluteTime _startedAt;
++    NSString *_baseText;
+ }
+ + (instancetype)shared {
+-    static WGIHUD417 *s; static dispatch_once_t once;
+-    dispatch_once(&once,^{ s=[WGIHUD417 new]; });
++    static WGIHUD418 *s; static dispatch_once_t once;
++    dispatch_once(&once,^{ s=[WGIHUD418 new]; });
+     return s;
+ }
+ - (void)hideAfter:(NSTimeInterval)delay {
+@@ -168,28 +182,61 @@
+ }
+ - (void)presentText:(NSString *)text {
+     @try {
+-        NSInteger phase=WGIHUD417IsFailure(text)?3:(WGIHUD417IsSuccess(text)?2:(WGIHUD417IsProgress(text)?1:0));
++        NSInteger phase=WGIHUD418IsFailure(text)?3:(WGIHUD418IsSuccess(text)?2:(WGIHUD418IsProgress(text)?1:0));
+         if(phase==0)return;  // unknown wording: show nothing rather than guess
+-        if(_box.superview&&_phase==phase&&phase==1&&[_text.text isEqualToString:text])return;  // 4s poll repeats the same line
+-        UIWindow *win=WGIHUD417KeyWindow();
++        if(_box.superview&&_phase==phase&&phase==1&&_startedAt>0&&[_baseText isEqualToString:text])return;  // 4s poll repeats the same line
++        _baseText=[text copy];
++        CFAbsoluteTime now=CFAbsoluteTimeGetCurrent();
++        if(phase==1) {
++            if(_startedAt<=0)_startedAt=now;   // a new task starts its own clock
++            [self startTick];
++            [self renderText:text phase:1];
++        } else {
++            // Freeze the total on the finished pill; stop counting at once.
++            NSTimeInterval total=_startedAt>0?(now-_startedAt):0;
++            [self stopTick];
++            _startedAt=0;
++            NSString *final=(total>0)?[NSString stringWithFormat:@"%@ · 用时 %@",text,WGIHUD418Elapsed(total)]:text;
++            [self renderText:final phase:phase];
++        }
++    } @catch(__unused NSException *e) { (void)0; }
++}
++- (void)startTick {
++    if(_tick)return;
++    __weak WGIHUD418 *weakSelf=self;
++    _tick=[[NSTimer alloc] initWithFireDate:[NSDate dateWithTimeIntervalSinceNow:1.0] interval:1.0 repeats:YES block:^(__unused NSTimer *t){ [weakSelf tick]; }];
++    [[NSRunLoop mainRunLoop] addTimer:_tick forMode:NSRunLoopCommonModes];
++}
++- (void)stopTick {
++    [_tick invalidate];
++    _tick=nil;
++}
++- (void)tick {
++    if(_phase!=1||_startedAt<=0||!_box.superview){ [self stopTick]; return; }
++    NSTimeInterval elapsed=CFAbsoluteTimeGetCurrent()-_startedAt;
++    [self renderText:[NSString stringWithFormat:@"%@ · %@",_baseText?:@"",WGIHUD418Elapsed(elapsed)] phase:1];
++}
++- (void)renderText:(NSString *)text phase:(NSInteger)phase {
++    @try {
++        UIWindow *win=WGIHUD418KeyWindow();
+         if(!win) { (void)0; return; }
+         UIFont *font=[UIFont systemFontOfSize:14.0 weight:UIFontWeightMedium];
+         CGFloat maxW=win.bounds.size.width-28.0;
+         CGFloat textW=[text sizeWithAttributes:@{NSFontAttributeName:font}].width;
+         CGFloat padX=14.0, gap=8.0;
+-        CGFloat w=padX*2.0+kWGIHUD417Icon+gap+textW;
+-        if(w>maxW){ w=maxW; textW=maxW-(padX*2.0+kWGIHUD417Icon+gap); }
++        CGFloat w=padX*2.0+kWGIHUD418Icon+gap+textW;
++        if(w>maxW){ w=maxW; textW=maxW-(padX*2.0+kWGIHUD418Icon+gap); }
+         if(w<132.0)w=132.0;
+         if(textW<40.0)textW=40.0;
+         // Below the status bar and a 44pt nav bar; never near the input bar.
+         CGFloat top=win.safeAreaInsets.top+48.0;
+         if(top>win.bounds.size.height/2.0)top=win.safeAreaInsets.top+8.0;
+-        CGRect frame=CGRectMake((win.bounds.size.width-w)/2.0,top,w,kWGIHUD417Height);
++        CGRect frame=CGRectMake((win.bounds.size.width-w)/2.0,top,w,kWGIHUD418Height);
+         if(!_box) {
+             _box=[[UIView alloc] initWithFrame:frame];
+             _box.backgroundColor=[UIColor colorWithWhite:0.0 alpha:0.78];
+             _box.userInteractionEnabled=NO;
+-            _box.layer.cornerRadius=kWGIHUD417Height/2.0;
++            _box.layer.cornerRadius=kWGIHUD418Height/2.0;
+             _box.layer.masksToBounds=YES;
+             _text=[[UILabel alloc] initWithFrame:CGRectZero];
+             _text.font=font;
+@@ -210,9 +257,9 @@
+         }
+         if(_box.superview!=win) { if(_box.superview)[_box removeFromSuperview]; [win addSubview:_box]; }
+         _box.frame=frame;
+-        _spin.frame=CGRectMake(padX,(kWGIHUD417Height-16.0)/2.0,16.0,16.0);
+-        _badge.frame=CGRectMake(padX,kWGIHUD417Height/2.0-kWGIHUD417Icon/2.0,kWGIHUD417Icon,kWGIHUD417Icon);
+-        _text.frame=CGRectMake(padX+kWGIHUD417Icon+gap,0.0,w-(padX+kWGIHUD417Icon+gap)-padX,kWGIHUD417Height);
++        _spin.frame=CGRectMake(padX,(kWGIHUD418Height-16.0)/2.0,16.0,16.0);
++        _badge.frame=CGRectMake(padX,kWGIHUD418Height/2.0-kWGIHUD418Icon/2.0,kWGIHUD418Icon,kWGIHUD418Icon);
++        _text.frame=CGRectMake(padX+kWGIHUD418Icon+gap,0.0,w-(padX+kWGIHUD418Icon+gap)-padX,kWGIHUD418Height);
+         _text.text=text;
+         if(phase==1) {
+             _badge.hidden=YES;
+@@ -233,6 +280,8 @@
+     } @catch(__unused NSException *e) { (void)0; }
+ }
+ - (void)fadeOut {
++    [self stopTick];
++    _startedAt=0;
+     UIView *box=_box; if(!box)return;
+     NSUInteger serial=_serial;
+     [UIView animateWithDuration:0.22 animations:^{ box.alpha=0.0; } completion:^(BOOL done) {
+@@ -247,19 +296,19 @@
+     // WGISetStatus wrote kLastStatus immediately before posting, so this read is fresh.
+     NSString *text=[[NSUserDefaults standardUserDefaults] stringForKey:kLastStatus];
+     if(![text isKindOfClass:NSString.class]||!text.length)return;
+-    if(WGIHUD417IsFailure(text)) { [self presentText:text]; [self hideAfter:kWGIHUD417FailureHold]; return; }
+-    if(WGIHUD417IsSuccess(text)) { [self presentText:text]; [self hideAfter:kWGIHUD417SuccessHold]; return; }
+-    if(WGIHUD417IsProgress(text)) { [self presentText:text]; }                 // no auto-hide
++    if(WGIHUD418IsFailure(text)) { [self presentText:text]; [self hideAfter:kWGIHUD418FailureHold]; return; }
++    if(WGIHUD418IsSuccess(text)) { [self presentText:text]; [self hideAfter:kWGIHUD418SuccessHold]; return; }
++    if(WGIHUD418IsProgress(text)) { [self presentText:text]; }                 // no auto-hide
+ }
+ @end
+ 
+ // Registered at load: passive observer only, no UI is built until a status arrives.
+-__attribute__((constructor)) static void WGIHUD417Install(void) {
++__attribute__((constructor)) static void WGIHUD418Install(void) {
+     @autoreleasepool {
+-        [[NSNotificationCenter defaultCenter] addObserver:[WGIHUD417 shared] selector:@selector(statusChanged:) name:kWGIHUD417Note object:nil];
+-    }
+-}
+-// <<< WGI HUD 0.4.17 END
++        [[NSNotificationCenter defaultCenter] addObserver:[WGIHUD418 shared] selector:@selector(statusChanged:) name:kWGIHUD418Note object:nil];
++    }
++}
++// <<< WGI HUD 0.4.18 END
+ static void WGISetStatus(NSString *s) {
+     if (!s.length) return;
+     [[NSUserDefaults standardUserDefaults] setObject:s forKey:kLastStatus];
+@@ -599,7 +648,7 @@
+ - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return section==0?12:3; }
+ - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section { return section==0?@"生成设置（/生图流程保留）":@"密钥与状态"; }
+ - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+-    if(section!=0)return @"AI绘图 0.4.17 · 三种接口模式、GIF 帧数与阶段状态提示；旧 api-key 钥匙串项目沿用。";
++    if(section!=0)return @"AI绘图 0.4.18 · 三模式、GIF 帧数与带读秒的阶段状态；旧 api-key 钥匙串项目沿用。";
+     return @"自动识别先走 tasks；仅遇明确路由不存在/方法不支持时切换一次标准接口。标准接口使用 /v1/images/generations。GIF 帧数可调范围 2–16（默认跟随服务端，通常 9）；仅对 GIF 生效，须返回真 GIF。已开始的任务继续使用提交时的快照。";
+ }
+ - (NSString *)valueForRow:(NSInteger)row {
